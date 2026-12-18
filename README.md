@@ -51,9 +51,10 @@ Add `--deep` to any mode for the long version.
 
 ## Status
 
-Milestone 1: scaffold and `dig.py` (history mining, `why` and `timeline`
-modes), verified against a real repository. Map rendering is milestone 2.
-See [PLAN.md](PLAN.md) for the full build plan.
+Milestones 1-2 done: `dig.py` (history mining, `why`/`timeline` modes),
+`graph.py` (module dependency graph joined with history), and `render.py`
+(interactive map with per-module decision timelines and a time scrubber),
+verified against a real repository. See [PLAN.md](PLAN.md).
 
 ## License
 

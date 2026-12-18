@@ -62,3 +62,31 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def test_graph_and_render():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as repo:
+        os.makedirs(os.path.join(repo, "app"))
+        with open(os.path.join(repo, "app", "db.py"), "w") as f:
+            f.write("def connect():\n    pass\n")
+        with open(os.path.join(repo, "app", "main.py"), "w") as f:
+            f.write("from app.db import connect\nimport os\n")
+        sh(repo, "git", "init", "-q")
+        sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Add app with db layer")
+        scripts = os.path.join(os.path.dirname(__file__), "..",
+                               "skills", "indy", "scripts")
+        r = subprocess.run([sys.executable,
+                            os.path.join(scripts, "render.py"),
+                            "--repo", repo], capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["modules"] >= 1 and os.path.exists(
+            os.path.join(repo, ".indy", "map.html")), out
+        g = json.load(open(os.path.join(repo, ".indy", "graph.json")))
+        assert any(n["id"] == "app" for n in g["nodes"]), g["nodes"]
+    print("graph+render test passed")
+
+
+if __name__ == "__main__":
+    test_graph_and_render()
