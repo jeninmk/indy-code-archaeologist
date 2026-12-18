@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""Indy dig: mine git history for why code exists and how a repo evolved.
+
+Read-only on the target repo (writes only its own .indy/ cache, unless
+--no-cache). Python 3 standard library only. Prints one compact JSON
+summary to stdout; full evidence goes to the cache file so an agent
+never has to read raw history.
+
+Usage:
+  dig.py [--repo PATH] --why FILE[:LINE[-LINE]]
+  dig.py [--repo PATH] --why-string "literal text"
+  dig.py [--repo PATH] --timeline [--max 25]
+  dig.py [--repo PATH] --module PATH
+Add --deep to raise caps. Errors are JSON too, never tracebacks.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+
+PR_RE = re.compile(r"(?:Merge pull request #(\d+)|\(#(\d+)\)|PR #(\d+))", re.I)
+ISSUE_RE = re.compile(r"(?:close[sd]?|fixe[sd]?|resolve[sd]?)\s+#(\d+)", re.I)
+REF_RE = re.compile(r"#(\d+)")
+REVERT_RE = re.compile(r'^Revert "(.+)"', re.I)
+NOISE_RE = re.compile(
+    r"^(chore|style|format|lint|prettier|eslint|bump|deps?|version|release|"
+    r"rename|move|typo|docs?|ci|build)(\(.+\))?:", re.I)
+DECISION_RE = re.compile(
+    r"\b(add|introduce|replace|migrate|rewrite|remove|drop|switch|adopt|"
+    r"redesign|refactor|fix|revert|implement|launch|ship)\b", re.I)
+SEP = "\x1f"  # unit separator between git log fields
+REC = "\x1e"  # record separator between commits
+
+
+def git(repo, *args, check=False):
+    r = subprocess.run(["git", "-C", repo, *args],
+                       capture_output=True, text=True)
+    if check and r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or "git failed")
+    return r.stdout if r.returncode == 0 else ""
+
+
+def fail(msg):
+    print(json.dumps({"error": msg}))
+    sys.exit(0)
+
+
+def parse_commits(raw):
+    commits = []
+    for rec in raw.split(REC):
+        rec = rec.strip("\n")
+        if not rec.strip():
+            continue
+        parts = rec.split(SEP)
+        if len(parts) < 6:
+            continue
+        sha, date, author, subject, body, parents = parts[:6]
+        files = []
+        if len(parts) > 6:
+            for line in parts[6].splitlines():
+                m = re.match(r"(\d+|-)\t(\d+|-)\t(.+)", line)
+                if m:
+                    add = 0 if m.group(1) == "-" else int(m.group(1))
+                    dele = 0 if m.group(2) == "-" else int(m.group(2))
+                    files.append({"p": m.group(3), "a": add, "d": dele})
+        prs = sorted({int(g) for m in PR_RE.finditer(subject + " " + body)
+                      for g in m.groups() if g})
+        issues = sorted({int(x) for x in ISSUE_RE.findall(subject + " " + body)})
+        commits.append({
+            "sha": sha[:10], "date": date[:10], "author": author,
+            "subject": subject, "body": body.strip(),
+            "merge": len(parents.split()) > 1,
+            "files": files, "prs": prs, "issues": issues,
+            "revert": bool(REVERT_RE.match(subject)),
+            "noise": bool(NOISE_RE.match(subject)),
+        })
+    return commits
+
+
+def all_commits(repo):
+    fmt = SEP.join(["%H", "%aI", "%an", "%s", "%b", "%P"]) + REC
+    raw = git(repo, "log", "--all", f"--pretty=format:{fmt}")
+    return parse_commits(raw)
+
+
+def commit_files(repo, sha):
+    raw = git(repo, "diff-tree", "--no-commit-id", "--numstat", "-r",
+              "--root", sha)
+    files = []
+    for line in raw.splitlines():
+        m = re.match(r"(\d+|-)\t(\d+|-)\t(.+)", line)
+        if m:
+            files.append({"p": m.group(3),
+                          "a": 0 if m.group(1) == "-" else int(m.group(1)),
+                          "d": 0 if m.group(2) == "-" else int(m.group(2))})
+    return files
+
+
+def brief(c, with_body=False):
+    out = {"sha": c["sha"], "date": c["date"], "by": c["author"],
+           "what": c["subject"]}
+    if c["prs"]:
+        out["pr"] = c["prs"]
+    if c["issues"]:
+        out["issues"] = c["issues"]
+    if c["revert"]:
+        out["revert"] = True
+    if with_body and c["body"]:
+        out["why"] = c["body"][:600]
+    return out
+
+
+def repo_info(repo, commits):
+    remote = git(repo, "remote", "get-url", "origin").strip()
+    shallow = git(repo, "rev-parse", "--is-shallow-repository").strip() == "true"
+    dates = [c["date"] for c in commits]
+    info = {"repo": os.path.basename(os.path.abspath(repo)),
+            "commits": len(commits),
+            "from": min(dates) if dates else None,
+            "to": max(dates) if dates else None,
+            "authors": len({c["author"] for c in commits})}
+    if remote:
+        info["remote"] = remote
+    if shallow:
+        info["shallow"] = True
+        info["note"] = "shallow clone: history may be incomplete; suggest git fetch --unshallow"
+    return info
+
+
+def why_file(repo, commits, target, deep):
+    m = re.match(r"(.+?)(?::(\d+)(?:-(\d+))?)?$", target)
+    path, start, end = m.group(1), m.group(2), m.group(3)
+    if not os.path.exists(os.path.join(repo, path)):
+        fail(f"file not found in repo: {path}")
+    by_sha = {c["sha"]: c for c in commits}
+    result = {"mode": "why", "target": target}
+
+    if start:
+        end = end or start
+        raw = git(repo, "blame", "-w", "-C", "-C", "--porcelain",
+                  "-L", f"{start},{end}", "--", path)
+        owners = Counter()
+        cur = None
+        for line in raw.splitlines():
+            if re.match(r"^[0-9a-f]{40} ", line):
+                cur = line.split()[0][:10]
+            elif line.startswith("\t") and cur:
+                owners[cur] += 1
+        result["lines"] = f"{start}-{end}"
+        result["owners"] = [
+            {**brief(by_sha[s], with_body=True), "lines": n}
+            for s, n in owners.most_common(5) if s in by_sha]
+        if owners:
+            top = owners.most_common(1)[0][0]
+            if top in by_sha:
+                result["main"] = brief(by_sha[top], with_body=True)
+
+    touching = []
+    raw = git(repo, "log", "--follow", "--pretty=format:%H", "--", path)
+    for sha in raw.split():
+        c = by_sha.get(sha[:10])
+        if c:
+            touching.append(c)
+    result["touches"] = len(touching)
+    if touching:
+        result["born"] = brief(touching[-1], with_body=True)
+        result["latest"] = brief(touching[0])
+        cap = 40 if deep else 12
+        result["history"] = [brief(c) for c in touching[:cap]
+                             if not c["noise"]][:cap]
+        result["reverts"] = [brief(c) for c in touching if c["revert"]]
+        co = Counter()
+        for c in touching[:60]:
+            for f in commit_files(repo, c["sha"]):
+                if f["p"] != path:
+                    co[f["p"]] += 1
+        result["changes_with"] = [p for p, _ in co.most_common(5)]
+    return result
+
+
+def why_string(repo, commits, needle, deep):
+    by_sha = {c["sha"]: c for c in commits}
+    raw = git(repo, "log", "--all", "-S", needle, "--pretty=format:%H")
+    hits = [by_sha[s[:10]] for s in raw.split() if s[:10] in by_sha]
+    if not hits:
+        return {"mode": "why-string", "target": needle, "found": False,
+                "note": "string never added or removed in history"}
+    return {"mode": "why-string", "target": needle, "found": True,
+            "introduced": brief(hits[-1], with_body=True),
+            "touches": [brief(c) for c in hits[:20 if deep else 8]]}
+
+
+def decision_score(c):
+    if c["noise"]:
+        return -1
+    score = 0
+    if c["merge"] and c["prs"]:
+        score += 3
+    if c["revert"]:
+        score += 3
+    if c["issues"]:
+        score += 2
+    if DECISION_RE.search(c["subject"]):
+        score += 1
+    churn = sum(f["a"] + f["d"] for f in c["files"])
+    if churn > 500:
+        score += 2
+    elif churn > 150:
+        score += 1
+    if len(c["body"]) > 200:
+        score += 1
+    return score
+
+
+def eras(commits):
+    """Split history into eras at quiet gaps (>45 days) or year turns."""
+    if not commits:
+        return []
+    ordered = sorted(commits, key=lambda c: c["date"])
+    groups, cur = [], [ordered[0]]
+    from datetime import date
+    def d(s):
+        y, m, dd = map(int, s.split("-"))
+        return date(y, m, dd)
+    for prev, c in zip(ordered, ordered[1:]):
+        if (d(c["date"]) - d(prev["date"])).days > 45:
+            groups.append(cur)
+            cur = [c]
+        else:
+            cur.append(c)
+    groups.append(cur)
+    # Merge tiny eras (<3 commits) into the previous one.
+    merged = []
+    for g in groups:
+        if merged and len(g) < 3:
+            merged[-1].extend(g)
+        else:
+            merged.append(g)
+    return [{"from": g[0]["date"], "to": g[-1]["date"],
+             "commits": len(g),
+             "top": [brief(c) for c in
+                     sorted(g, key=decision_score, reverse=True)[:3]
+                     if decision_score(c) > 0]}
+            for g in merged]
+
+
+def module_births(commits):
+    born = {}
+    for c in sorted(commits, key=lambda c: c["date"]):
+        for f in c["files"]:
+            parts = f["p"].split("/")
+            mod = "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+            if mod not in born:
+                born[mod] = {"module": mod, "born": c["date"],
+                             "by": brief(c)}
+    return sorted(born.values(), key=lambda x: x["born"])
+
+
+def timeline(repo, commits, max_n, deep):
+    scored = sorted((c for c in commits if decision_score(c) > 0),
+                    key=lambda c: (decision_score(c), c["date"]),
+                    reverse=True)
+    picked = sorted(scored[:max_n], key=lambda c: c["date"])
+    return {"mode": "timeline",
+            "eras": eras(commits),
+            "decisions": [brief(c, with_body=deep) for c in picked],
+            "modules_born": module_births(commits)[:40 if deep else 20],
+            "reverts": [brief(c) for c in commits if c["revert"]][:10]}
+
+
+def module(repo, commits, path, deep):
+    touching = [c for c in commits
+                if any(f["p"].startswith(path) for f in c["files"])]
+    if not touching:
+        fail(f"no history found for module: {path}")
+    touching.sort(key=lambda c: c["date"])
+    scored = sorted((c for c in touching if decision_score(c) > 0),
+                    key=lambda c: (decision_score(c), c["date"]),
+                    reverse=True)
+    return {"mode": "module", "target": path,
+            "born": brief(touching[0], with_body=True),
+            "latest": brief(touching[-1]),
+            "commits": len(touching),
+            "authors": Counter(c["author"] for c in touching).most_common(5),
+            "decisions": [brief(c, with_body=deep) for c in
+                          sorted(scored[:25 if deep else 10],
+                                 key=lambda c: c["date"])]}
+
+
+def enrich_github(repo, result):
+    """Best-effort PR titles via gh; silent when unavailable."""
+    if subprocess.run(["which", "gh"], capture_output=True).returncode != 0:
+        result["gh"] = "unavailable: PR titles not fetched"
+        return
+    prs = set()
+    def collect(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k == "pr" and isinstance(v, list):
+                    prs.update(v)
+                else:
+                    collect(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                collect(v)
+    collect(result)
+    titles = {}
+    for n in sorted(prs)[:25]:
+        r = subprocess.run(
+            ["gh", "pr", "view", str(n), "--json", "title,state",
+             "-q", ".title + \" (\" + .state + \")\""],
+            cwd=repo, capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            titles[str(n)] = r.stdout.strip()
+    if titles:
+        result["pr_titles"] = titles
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Indy dig")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--why")
+    ap.add_argument("--why-string")
+    ap.add_argument("--timeline", action="store_true")
+    ap.add_argument("--module")
+    ap.add_argument("--max", type=int, default=25)
+    ap.add_argument("--deep", action="store_true")
+    ap.add_argument("--no-cache", action="store_true")
+    args = ap.parse_args()
+
+    repo = os.path.abspath(args.repo)
+    if git(repo, "rev-parse", "--git-dir").strip() == "":
+        fail(f"not a git repository: {repo}")
+    commits = all_commits(repo)
+    if not commits:
+        fail("repository has no commits")
+    # Attach file lists only where needed (timeline/module scoring).
+    if args.timeline or args.module:
+        for c in commits:
+            if not c["files"]:
+                c["files"] = commit_files(repo, c["sha"])
+
+    if args.why:
+        result = why_file(repo, commits, args.why, args.deep)
+    elif args.why_string:
+        result = why_string(repo, commits, args.why_string, args.deep)
+    elif args.module:
+        result = module(repo, commits, args.module, args.deep)
+    elif args.timeline:
+        result = timeline(repo, commits, args.max, args.deep)
+    else:
+        result = {"mode": "summary"}
+    result = {**repo_info(repo, commits), **result}
+    enrich_github(repo, result)
+
+    if not args.no_cache:
+        cache_dir = os.path.join(repo, ".indy")
+        os.makedirs(cache_dir, exist_ok=True)
+        with open(os.path.join(cache_dir, "cache.json"), "w") as fh:
+            json.dump({"commits": [{k: v for k, v in c.items()
+                                    if k != "body"} | {"body": c["body"][:2000]}
+                                   for c in commits]}, fh)
+        result["cache"] = ".indy/cache.json"
+    print(json.dumps(result, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()
