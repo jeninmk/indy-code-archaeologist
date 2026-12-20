@@ -215,23 +215,38 @@ def decision_score(c):
     return score
 
 
-def eras(commits):
-    """Split history into eras at quiet gaps (>45 days) or year turns."""
-    if not commits:
-        return []
-    ordered = sorted(commits, key=lambda c: c["date"])
-    groups, cur = [], [ordered[0]]
+def _day(s):
     from datetime import date
-    def d(s):
-        y, m, dd = map(int, s.split("-"))
-        return date(y, m, dd)
+    y, m, dd = map(int, s.split("-"))
+    return date(y, m, dd)
+
+
+def _split_at_gaps(ordered, min_gap):
+    groups, cur = [], [ordered[0]]
     for prev, c in zip(ordered, ordered[1:]):
-        if (d(c["date"]) - d(prev["date"])).days > 45:
+        if (_day(c["date"]) - _day(prev["date"])).days > min_gap:
             groups.append(cur)
             cur = [c]
         else:
             cur.append(c)
     groups.append(cur)
+    return groups
+
+
+def eras(commits):
+    """Split history into eras.
+
+    Primary boundary: quiet gaps over 45 days. A young or continuously
+    active repo would be one era, which tells no story, so a single era
+    spanning over 21 days is split into up to four phases at its largest
+    internal gaps (at least 2 quiet days, at least 3 commits per phase).
+    Each era carries its top decisions and the modules born inside it,
+    so an agent can name the era from evidence instead of guessing.
+    """
+    if not commits:
+        return []
+    ordered = sorted(commits, key=lambda c: c["date"])
+    groups = _split_at_gaps(ordered, 45)
     # Merge tiny eras (<3 commits) into the previous one.
     merged = []
     for g in groups:
@@ -239,12 +254,41 @@ def eras(commits):
             merged[-1].extend(g)
         else:
             merged.append(g)
-    return [{"from": g[0]["date"], "to": g[-1]["date"],
-             "commits": len(g),
-             "top": [brief(c) for c in
-                     sorted(g, key=decision_score, reverse=True)[:3]
-                     if decision_score(c) > 0]}
-            for g in merged]
+    groups = merged
+    span = (_day(ordered[-1]["date"]) - _day(ordered[0]["date"])).days
+    if len(groups) == 1 and span > 21 and len(ordered) >= 12:
+        gaps = sorted(
+            ((_day(c["date"]) - _day(prev["date"])).days, i)
+            for i, (prev, c) in enumerate(zip(ordered, ordered[1:]), 1))
+        cuts = []
+        for gap, i in sorted(gaps, reverse=True):
+            if gap < 2 or len(cuts) >= 3:
+                break
+            if all(abs(i - j) >= 3 for j in cuts) and \
+                    3 <= i <= len(ordered) - 3:
+                cuts.append(i)
+        if cuts:
+            cuts.sort()
+            groups, start = [], 0
+            for cut in cuts + [len(ordered)]:
+                groups.append(ordered[start:cut])
+                start = cut
+    births = module_births(commits)
+    out = []
+    for g in groups:
+        top = [brief(c) for c in
+               sorted(g, key=decision_score, reverse=True)[:3]
+               if decision_score(c) > 0]
+        out.append({
+            "from": g[0]["date"], "to": g[-1]["date"],
+            "commits": len(g),
+            "decisions": sum(1 for c in g if decision_score(c) > 0),
+            "modules_born": [b["module"] for b in births
+                             if g[0]["date"] <= b["born"] <= g[-1]["date"]
+                             and not b["module"].startswith(".")][:8],
+            "top": top,
+        })
+    return out
 
 
 def module_births(commits):
@@ -264,11 +308,49 @@ def timeline(repo, commits, max_n, deep):
                     key=lambda c: (decision_score(c), c["date"]),
                     reverse=True)
     picked = sorted(scored[:max_n], key=lambda c: c["date"])
-    return {"mode": "timeline",
-            "eras": eras(commits),
-            "decisions": [brief(c, with_body=deep) for c in picked],
-            "modules_born": module_births(commits)[:40 if deep else 20],
-            "reverts": [brief(c) for c in commits if c["revert"]][:10]}
+    era_list = eras(commits)
+    result = {"mode": "timeline",
+              "eras": era_list,
+              "decisions": [brief(c, with_body=deep) for c in picked],
+              "modules_born": module_births(commits)[:40 if deep else 20],
+              "reverts": [brief(c) for c in commits if c["revert"]][:10]}
+    report = write_timeline_report(repo, era_list, picked, commits)
+    if report:
+        result["report"] = report
+    return result
+
+
+def write_timeline_report(repo, era_list, picked, commits):
+    """Full cited timeline as markdown in .indy/; chat stays short."""
+    try:
+        cache_dir = os.path.join(repo, ".indy")
+        os.makedirs(cache_dir, exist_ok=True)
+        lines = [f"# {os.path.basename(os.path.abspath(repo))} — "
+                 "decision timeline", "",
+                 "Dug up by Indy, the code archaeologist. "
+                 "Every claim cites its commit.", ""]
+        for i, era in enumerate(era_list, 1):
+            lines += [f"## Era {i}: {era['from']} to {era['to']}", "",
+                      f"{era['commits']} commits, {era['decisions']} "
+                      "candidate decisions." +
+                      (f" Modules born: {', '.join(era['modules_born'])}."
+                       if era["modules_born"] else ""), ""]
+            for c in picked:
+                if era["from"] <= c["date"] <= era["to"]:
+                    cite = c["sha"] + "".join(
+                        f", PR #{n}" for n in c["prs"]) + "".join(
+                        f", issue #{n}" for n in c["issues"])
+                    lines.append(f"- **{c['date']}** {c['subject']} "
+                                 f"({cite})")
+                    if c["body"]:
+                        lines.append(f"  {c['body'].splitlines()[0][:300]}")
+            lines.append("")
+        path = os.path.join(cache_dir, "timeline.md")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        return ".indy/timeline.md"
+    except OSError:
+        return None
 
 
 def module(repo, commits, path, deep):

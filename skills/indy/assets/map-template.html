@@ -38,6 +38,12 @@
   #scrub label{font-size:13px;font-style:italic}
   #date{font-family:ui-monospace,Menlo,monospace;font-weight:bold}
   input[type=range]{width:100%;accent-color:var(--oxblood)}
+  #eras{position:relative;height:26px;margin:6px 0 2px}
+  .era{position:absolute;top:0;height:100%;border-radius:4px;cursor:pointer;
+       font-size:11px;line-height:26px;padding:0 8px;overflow:hidden;
+       white-space:nowrap;color:var(--ink);border:1px solid #d8c9a8}
+  .era:hover{filter:brightness(1.06)}
+  .era.now{outline:2px solid var(--oxblood);outline-offset:-2px}
   #pins{position:relative;height:18px}
   .pin{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--oxblood);
        transform:translateX(-50%);cursor:pointer;border:1.5px solid #fffdf6}
@@ -59,7 +65,8 @@
   <aside id="panel"></aside>
 </div>
 <div id="scrub">
-  <label>Dig through time: <span id="date"></span></label>
+  <label>Dig through time: <span id="date"></span> <span id="eraname"></span></label>
+  <div id="eras"></div>
   <div id="pins"></div>
   <input type="range" id="range" min="0" max="1000" value="1000">
 </div>
@@ -162,7 +169,12 @@ function overview(){
   panel.innerHTML=`<h2>${esc(DATA.repo)}</h2><div class="facts">`+
     `${nodes.length} modules · ${edges.length} dependency edges<br>`+
     `${DATA.from} → ${DATA.to}. Click a module, or drag the scrubber `+
-    `to watch the system grow.</div><h3>Major decisions</h3>`+
+    `to watch the system grow.</div>`+
+    ((DATA.eras||[]).length?`<h3>Eras</h3>`+DATA.eras.map((e,i)=>
+      `<div class="decision"><div class="when">Era ${i+1} · ${e.from} → ${e.to} · ${e.commits} commits</div>`+
+      (e.modules_born&&e.modules_born.length?`Born: ${e.modules_born.map(esc).join(', ')}<br>`:'')+
+      (e.top&&e.top[0]?esc(e.top[0].what):'')+`</div>`).join(''):'')+
+    `<h3>Major decisions</h3>`+
     (DATA.decisions||[]).slice(-12).map(decisionHTML).join('');
   draw();
 }
@@ -182,8 +194,32 @@ svg.addEventListener('wheel',e=>{e.preventDefault();
 // scrubber + decision pins
 const range=document.getElementById('range');
 const dateEl=document.getElementById('date');
+const eraEls=[];
+const ERA_COLORS=['#e9dcc0','#dcc7a0','#cdb287','#bfa06e','#b08d57','#9c7a45'];
+(DATA.eras||[]).forEach((era,i)=>{
+  const d=document.createElement('div');d.className='era';
+  const a=Date.parse(era.from),b=Date.parse(era.to);
+  d.style.left=((a-t0)/(t1-t0)*100)+'%';
+  d.style.width=Math.max(2,(b-a)/(t1-t0)*100)+'%';
+  d.style.background=ERA_COLORS[i%ERA_COLORS.length];
+  d.textContent=`Era ${i+1} · ${era.from.slice(5)}`;
+  d.title=`Era ${i+1}: ${era.from} to ${era.to} · ${era.commits} commits`+
+    (era.modules_born&&era.modules_born.length?
+      ` · born: ${era.modules_born.join(', ')}`:'')+
+    (era.top&&era.top[0]?` · ${era.top[0].what}`:'');
+  d.addEventListener('click',()=>{
+    range.value=(b-t0)/(t1-t0)*1000;setCutoff(+range.value);});
+  document.getElementById('eras').appendChild(d);
+  eraEls.push({era,el:d,a,b});
+});
 function setCutoff(v){cutoff=t0+(t1-t0)*v/1000;
-  dateEl.textContent=new Date(cutoff).toISOString().slice(0,10);draw();}
+  dateEl.textContent=new Date(cutoff).toISOString().slice(0,10);
+  let now=null;
+  for(const e of eraEls){const on=cutoff>=e.a&&cutoff<=e.b+864e5;
+    e.el.classList.toggle('now',on);if(on)now=e;}
+  document.getElementById('eraname').textContent=now?
+    `— Era ${eraEls.indexOf(now)+1} of ${eraEls.length}`:'';
+  draw();}
 range.addEventListener('input',()=>setCutoff(+range.value));
 const pins=document.getElementById('pins');
 for(const d of (DATA.decisions||[])){

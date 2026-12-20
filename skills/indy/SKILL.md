@@ -52,8 +52,11 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - Default reply: at most 10 lines. `why` answers are 3 lines:
   what introduced it, the PR/issue behind it, whether the reason still holds.
 - `map` reply: one-line summary plus the generated file path.
-- `timeline` reply: eras in one line each, top decisions cited; full
-  report written to a file and linked.
+- `timeline` reply: name each era from its top decisions and modules
+  born (for example "the collector era"), one line per era with its
+  date range and a citation, then the top decisions overall. The full
+  cited report is `.indy/timeline.md`; link it, do not paste it.
+  Era names are inference from evidence; the dates and citations are not.
 - Only `--deep` lifts the line cap.
 
 Example `why` answer:

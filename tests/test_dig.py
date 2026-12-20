@@ -90,3 +90,39 @@ def test_graph_and_render():
 
 if __name__ == "__main__":
     test_graph_and_render()
+
+
+def test_eras_and_timeline_report():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as repo:
+        sh(repo, "git", "init", "-q")
+        env = dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@t",
+                   GIT_COMMITTER_NAME="T", GIT_COMMITTER_EMAIL="t@t")
+        def commit(day, msg, fname):
+            with open(os.path.join(repo, fname), "w") as f:
+                f.write(msg)
+            subprocess.run(["git", "-C", repo, "add", "."],
+                           check=True, capture_output=True)
+            e = dict(env, GIT_AUTHOR_DATE=f"2026-01-{day:02d}T10:00:00",
+                     GIT_COMMITTER_DATE=f"2026-01-{day:02d}T10:00:00")
+            subprocess.run(["git", "-C", repo, "commit", "-qm", msg],
+                           check=True, capture_output=True, env=e)
+        for d in (1, 2, 3):
+            commit(d, f"Add module {d}", f"mod{d}.py")
+        for d in (20, 21, 22):
+            commit(d, f"Redesign module {d}", f"new{d}.py")
+        scripts = os.path.join(os.path.dirname(__file__), "..",
+                               "skills", "indy", "scripts")
+        r = subprocess.run([sys.executable,
+                            os.path.join(scripts, "dig.py"),
+                            "--repo", repo, "--timeline"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["report"] == ".indy/timeline.md", out
+        assert os.path.exists(os.path.join(repo, ".indy", "timeline.md"))
+        assert len(out["eras"]) >= 1 and "decisions" in out["eras"][0]
+    print("eras+timeline test passed")
+
+
+if __name__ == "__main__":
+    test_eras_and_timeline_report()

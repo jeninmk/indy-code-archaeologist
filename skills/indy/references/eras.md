@@ -25,6 +25,13 @@ chronological order. Prefer naming eras from the decisions inside them
 ## Eras
 
 History is split at quiet gaps longer than 45 days. Eras with fewer than
-3 commits merge into the previous era. A young or continuously active repo
-may be a single era; that is a correct answer, not a failure. In that case,
-name sub-phases from decision clusters (for example by module births).
+3 commits merge into the previous era. A single era spanning more than
+21 days (young or continuously active repo) is split into up to four
+phases at its largest internal gaps, at least 2 quiet days and 3 commits
+per phase, so the story still has chapters. Each era reports its commit
+count, decision count, modules born inside it, and its top 3 decisions;
+name the era from that evidence and cite it.
+
+Timeline mode also writes `.indy/timeline.md`: every picked decision
+grouped by era, cited by commit, PR, and issue. The map page shows the
+same eras as clickable bands above the scrubber.

@@ -51,9 +51,9 @@ Add `--deep` to any mode for the long version.
 
 ## Status
 
-Milestones 1-2 done: `dig.py` (history mining, `why`/`timeline` modes),
+Milestones 1-3 done: `dig.py` (history mining, `why`/`timeline` modes),
 `graph.py` (module dependency graph joined with history), and `render.py`
-(interactive map with per-module decision timelines and a time scrubber),
+(interactive map with per-module decision timelines, era bands, and a time scrubber; era detection with a cited `.indy/timeline.md` report),
 verified against a real repository. See [PLAN.md](PLAN.md).
 
 ## License
