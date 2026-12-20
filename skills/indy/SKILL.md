@@ -13,9 +13,6 @@ It belongs in a museum. Dig first, answer short, cite everything.
 
 - `why <file[:line[-line]] | module | "string">` — why this exists.
 - `map` — interactive HTML system diagram; each module carries its timeline.
-  Not built yet (milestone 2): if asked, say so in one line and offer
-  `timeline` or `--module` instead. Never run `graph.py` or `render.py`;
-  they do not exist in this version.
 - `timeline` — decision history of the whole repo, by era.
 - `--deep` on any mode for the long version. Default is fast.
 
@@ -30,6 +27,8 @@ It belongs in a museum. Dig first, answer short, cite everything.
    python3 <skill-dir>/scripts/dig.py --repo . --why-string "sleep(37)"
    python3 <skill-dir>/scripts/dig.py --repo . --module src/auth
    python3 <skill-dir>/scripts/dig.py --repo . --timeline
+   python3 <skill-dir>/scripts/graph.py --repo .        # map data
+   python3 <skill-dir>/scripts/render.py --repo .       # map page
    ```
 
 2. Synthesize only from the summary. If it is not enough, re-run with
@@ -67,9 +66,8 @@ Example `why` answer:
 
 - Read-only on the repo: Indy never modifies code. It writes only to
   `.indy/` (cache, map, graph JSON) unless the user asks for a report path.
-- The timeline JSON is a stable, documented output other skills
-  (onboarding, docs, review) can consume instead of re-digging.
-  `.indy/graph.json` joins it when map mode lands in milestone 2.
+- `.indy/graph.json` and the timeline JSON are stable, documented outputs
+  other skills (onboarding, docs, review) can consume instead of re-digging.
 - No dependency on other skills; no assumption that `gh` exists.
 - Trigger narrowly: history and architecture questions only, so Indy does
   not compete with coding or review skills.
