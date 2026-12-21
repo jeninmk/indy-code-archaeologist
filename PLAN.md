@@ -107,3 +107,20 @@ Run Indy on `jeninmk/Bias` first: Jojo knows its real history (collectors, redes
 - Cache location: `.indy/` in target repo vs. user-level cache dir (leaning `.indy/`, with a suggested .gitignore line).
 - Era naming: agent-generated names vs. date ranges only (leaning agent-named, cited).
 - Whether `/indy why` should hand off to line-level skills if installed, or stay self-contained (leaning self-contained; composability via JSON, not dependency).
+
+## Readability milestone (Jojo, Dec 20)
+Current map is too simple and the decision list too crowded. Draft looks
+(with real Bias data) in ~/workspace/your_files/indy/looks/:
+A Strata (era layers, module cards, detail drawer), B Atlas (grouped
+territories, tabbed panel: Story/Decisions/Deps, decisions collapsed by
+era), C Exhibit (dark museum, one era at a time).
+Jojo liked B but wants it combined with a real visual map, inspired by two
+references she sent Dec 20: a world/globe view of spots lined up and
+connected by folder/file links, or an almost circuit-diagram view.
+Second round drafted from that: B1 Globe (lavender world, module spots,
+import arcs), B2 Circuit (dark board, territory panels, right-angle
+traces), B3 Orbit (cream atlas, territory orbit rings) — all keeping B's
+tabbed panel. Jojo chose "Keep drafting — I'll steer"; awaiting her
+direction (globe vs circuit vs hybrid, and panel text density) before
+another round or rebuilding map-template.html. Publish milestone waits
+until readability lands.

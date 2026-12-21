@@ -5,63 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indy map — __REPO__</title>
 <style>
-  :root{--paper:#f7f1e3;--ink:#2b2118;--ochre:#b5762a;--oxblood:#6e1423;
-        --green:#1b4332;--line:#cbb894}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
-  header{padding:14px 20px 6px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
-  h1{font-size:22px;margin:0;letter-spacing:.02em}
-  h1 .sub{font-size:13px;font-style:italic;color:var(--ochre)}
-  #meta{font-size:13px;color:#6b5a44}
-  #wrap{display:flex;gap:0;height:calc(100vh - 150px);min-height:420px}
-  #stage{flex:1;position:relative;overflow:hidden}
-  svg{width:100%;height:100%;display:block;cursor:grab}
-  svg:active{cursor:grabbing}
-  .edge{stroke:#b39a72;stroke-opacity:.55}
-  .node rect{fill:#fffdf6;stroke:var(--ink);stroke-width:1.2;rx:8}
-  .node{cursor:pointer}
-  .node text{font-family:ui-monospace,Menlo,monospace;fill:var(--ink);pointer-events:none}
-  .node .born{fill:var(--ochre);font-size:10px}
-  .node.sel rect{stroke:var(--oxblood);stroke-width:2.4}
-  .node.dim{opacity:.18}
-  #panel{width:340px;max-width:88vw;border-left:2px solid var(--ink);
-         padding:16px 18px;overflow-y:auto;background:#fffdf6}
-  #panel h2{font-family:ui-monospace,Menlo,monospace;font-size:16px;margin:0 0 4px;word-break:break-all}
-  #panel .facts{font-size:13px;color:#6b5a44;margin-bottom:12px;line-height:1.5}
-  #panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--ochre);margin:16px 0 8px}
-  .decision{border-left:3px solid var(--ochre);padding:2px 0 2px 10px;margin:0 0 10px;font-size:14px;line-height:1.45}
-  .decision .when{font-size:12px;color:#6b5a44}
-  .decision .cite{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--green)}
-  .ext{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#efe5cf;
-       border-radius:4px;padding:1px 6px;margin:0 4px 4px 0;display:inline-block}
-  #scrub{padding:10px 20px 16px;border-top:2px solid var(--ink);background:#fffdf6}
-  #scrub label{font-size:13px;font-style:italic}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#121110;color:#f3ead8}
+  header{padding:18px 24px 2px;display:flex;justify-content:space-between;
+         align-items:baseline;flex-wrap:wrap;gap:8px}
+  h1{margin:0;font-size:27px;font-weight:normal}
+  h1 .sub{font-style:italic;color:#d8b36a;font-size:14px}
+  #meta{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#a08b6d}
+  #crumbs{padding:6px 24px;font-family:ui-monospace,Menlo,monospace;
+          font-size:12.5px;color:#a08b6d}
+  #crumbs button{background:none;border:1px solid #4a3b2a;color:#f3ead8;
+    border-radius:999px;padding:4px 12px;cursor:pointer;font-family:inherit;
+    font-size:12.5px;margin-right:8px}
+  #crumbs button:hover{border-color:#d8b36a}
+  #wrap{display:flex;gap:16px;padding:8px 24px 16px}
+  #stage{flex:1;min-width:0}
+  svg{width:100%;height:auto;display:block}
+  #world{transition:transform 1.1s cubic-bezier(.22,.9,.26,1);transform-origin:0 0}
+  .slab{cursor:pointer;transition:opacity .5s}
+  .slab .top{fill:#23201c;stroke:#4a3b2a}
+  .slab:hover .top{fill:#2b2721;stroke:#d8b36a}
+  .slab .side{fill:#171512;stroke:#33291d}
+  .slab.dim{opacity:.25}
+  .glabel{fill:#f3ead8;font-size:16px;letter-spacing:.16em;
+    font-family:ui-monospace,Menlo,monospace;paint-order:stroke;
+    stroke:#121110;stroke-width:4px;stroke-linejoin:round}
+  .gsub{fill:#a08b6d;font-size:11px;font-family:ui-monospace,Menlo,monospace;
+    paint-order:stroke;stroke:#121110;stroke-width:3px}
+  .pin{cursor:pointer;transition:opacity .4s}
+  .pin .block{fill:#2e2a24;stroke:#6b5a44}
+  .pin:hover .block{stroke:#ffd166}
+  .pin.sel .block{stroke:#ffd166;stroke-width:2}
+  .pin .glow{fill:#ffd166}
+  .pin text{fill:#f3ead8;font-size:12px;font-family:ui-monospace,Menlo,monospace;
+    pointer-events:none;paint-order:stroke;stroke:#121110;stroke-width:4px;
+    stroke-linejoin:round}
+  .pin.unborn{opacity:.08;pointer-events:none}
+  .leader{stroke:#6b5a44;stroke-dasharray:2 3}
+  .beam{stroke:#ffd166;stroke-opacity:.65}
+  .wire{fill:none;stroke:#8a6d3f;stroke-opacity:0;transition:stroke-opacity .4s}
+  .wire.hot{stroke:#ffd166;stroke-opacity:.95;stroke-width:2.2}
+  #panel{width:350px;max-width:92vw;background:#fffdf6;color:#2b2118;
+    border:2px solid #2b2118;border-radius:16px;padding:18px;height:fit-content;
+    position:sticky;top:14px;max-height:calc(100vh - 40px);overflow-y:auto}
+  #panel h2{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:16px;
+    word-break:break-all}
+  .facts{font-size:13px;margin:6px 0 12px;line-height:1.6;color:#6b5a44}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{font-family:Georgia,serif;font-size:13.5px;padding:6px 14px;
+    border-radius:999px;cursor:pointer;background:transparent;
+    border:1.5px solid #2b2118;color:#2b2118}
+  .tabs button.on{background:#2b2118;color:#f7f1e3}
+  .dec{border-left:3px solid #b5762a;padding:2px 0 2px 10px;margin:0 0 10px;
+    font-size:14px;line-height:1.45}
+  .dec i{font-style:normal;font-size:12px;display:block;color:#6b5a44}
+  .dec .cite{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#1b4332}
+  details{margin-bottom:8px}
+  summary{cursor:pointer;font-size:14.5px;padding:4px 0}
+  #scrub{padding:10px 24px 18px;border-top:1px solid #33291d}
+  #scrub label{font-style:italic;font-size:14px}
   #date{font-family:ui-monospace,Menlo,monospace;font-weight:bold}
-  input[type=range]{width:100%;accent-color:var(--oxblood)}
-  #eras{position:relative;height:26px;margin:6px 0 2px}
+  #eraname{color:#d8b36a}
+  #eras{position:relative;height:26px;margin:8px 0 4px}
   .era{position:absolute;top:0;height:100%;border-radius:4px;cursor:pointer;
-       font-size:11px;line-height:26px;padding:0 8px;overflow:hidden;
-       white-space:nowrap;color:var(--ink);border:1px solid #d8c9a8}
-  .era:hover{filter:brightness(1.06)}
-  .era.now{outline:2px solid var(--oxblood);outline-offset:-2px}
-  #pins{position:relative;height:18px}
-  .pin{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--oxblood);
-       transform:translateX(-50%);cursor:pointer;border:1.5px solid #fffdf6}
-  .pin:hover::after{content:attr(data-tip);position:absolute;bottom:14px;left:50%;
-       transform:translateX(-50%);background:var(--ink);color:var(--paper);
-       font-size:11px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5}
-  footer{padding:0 20px 12px;font-size:12px;color:#6b5a44;font-style:italic}
-  @media(max-width:760px){#wrap{flex-direction:column;height:auto}
-    #stage{height:52vh}#panel{width:100%;border-left:none;border-top:2px solid var(--ink)}}
+    font-size:11px;line-height:26px;padding:0 8px;overflow:hidden;
+    white-space:nowrap;color:#2b2118;border:1px solid #4a3b2a;
+    font-family:ui-monospace,Menlo,monospace}
+  .era:hover{filter:brightness(1.12)}
+  .era.now{outline:2px solid #ffd166;outline-offset:-2px}
+  #pins{position:relative;height:16px}
+  .pin-dot{position:absolute;width:9px;height:9px;border-radius:50%;
+    background:#ffd166;transform:translateX(-50%);cursor:pointer;
+    border:1.5px solid #121110}
+  input[type=range]{width:100%;accent-color:#ffd166}
+  footer{padding:0 24px 14px;font-size:12px;color:#a08b6d;font-style:italic}
+  @media(max-width:860px){#wrap{flex-direction:column}
+    #panel{width:auto;position:static;max-height:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>🏺 Indy map <span class="sub">it belongs in a museum</span></h1>
+  <h1>🏺 __REPO__, layer by layer <span class="sub">it belongs in a museum</span></h1>
   <div id="meta"></div>
 </header>
+<div id="crumbs"><button id="reset">⌂ Whole system</button><span id="where">All layers</span></div>
 <div id="wrap">
-  <div id="stage"><svg id="svg"></svg></div>
+  <div id="stage"><svg id="svg" viewBox="0 0 1020 860"><g id="world"></g></svg></div>
   <aside id="panel"></aside>
 </div>
 <div id="scrub">
@@ -70,173 +98,268 @@
   <div id="pins"></div>
   <input type="range" id="range" min="0" max="1000" value="1000">
 </div>
-<footer>Generated by Indy, the code archaeologist. Click a module for its decision timeline. Drag to pan, scroll to zoom.</footer>
+<footer>Generated by Indy, the code archaeologist. Click a layer to zoom in,
+a module for its story. Block height is commit count; wires appear for the
+selected module.</footer>
 <script>
 const DATA = __DATA__;
-const svg = document.getElementById('svg');
-const panel = document.getElementById('panel');
-const NS = 'http://www.w3.org/2000/svg';
-const nodes = DATA.nodes.map(n => ({...n}));
-const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-const edges = DATA.edges.filter(e => byId[e.from] && byId[e.to]);
+const byId = Object.fromEntries(DATA.nodes.map(n => [n.id, n]));
+const esc = s => String(s ?? '').replace(/[&<>"]/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const deps = id => DATA.edges.filter(e => e.from === id);
+const users = id => DATA.edges.filter(e => e.to === id);
 const t0 = Date.parse(DATA.from), t1 = Date.parse(DATA.to);
-let cutoff = t1, selected = null;
-let view = {x:0, y:0, k:1};
+let cutoff = t1, tab = 'story', selected = null;
 
 document.getElementById('meta').textContent =
-  `${DATA.repo} · ${DATA.commits} commits · ${DATA.from} → ${DATA.to} · ${nodes.length} modules`;
+  `${DATA.nodes.length} modules · ${DATA.edges.length} links · ` +
+  `${DATA.commits} commits · ${DATA.from} → ${DATA.to}`;
 
-function el(name, attrs){const e=document.createElementNS(NS,name);
-  for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
-
-// --- layout: simple force simulation, run once ---
-const W=1100,H=700;
-nodes.forEach((n,i)=>{const a=i/nodes.length*Math.PI*2;
-  n.x=W/2+Math.cos(a)*320; n.y=H/2+Math.sin(a)*230; n.vx=0;n.vy=0;
-  n.r=26+Math.min(30,Math.sqrt(n.lines||50));});
-for(let step=0;step<260;step++){
-  for(const a of nodes)for(const b of nodes){if(a===b)continue;
-    let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+1,d=Math.sqrt(d2);
-    const f=5200/d2;a.vx+=dx/d*f;a.vy+=dy/d*f;}
-  for(const e of edges){const a=byId[e.from],b=byId[e.to];
-    let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
-    const f=(d-190)*0.012*Math.min(3,1+e.w/8);
-    a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f;}
-  for(const n of nodes){n.vx+=(W/2-n.x)*0.004;n.vy+=(H/2-n.y)*0.004;
-    n.x+=n.vx;n.y+=n.vy;n.vx*=0.82;n.vy*=0.82;}
+// --- layers: group modules by top-level directory, cap at 5 slabs ---
+const FRONT = ['frontend','front-end','ui','client','web','app','site'];
+const BACK = ['backend','back-end','server','api','services','core','lib','src'];
+function layerName(id){
+  if (id === '(root)') return 'Root';
+  return id.split('/')[0];
 }
-
-const root = el('g',{});
-svg.appendChild(root);
-const edgeEls = edges.map(e=>{
-  const l=el('line',{class:'edge','stroke-width':Math.min(5,0.7+e.w/5)});
-  root.appendChild(l);return{...e,el:l};});
-const nodeEls = nodes.map(n=>{
-  const g=el('g',{class:'node'});
-  const label=n.id.length>26?'…'+n.id.slice(-25):n.id;
-  const w=Math.max(92,label.length*7.4+18);
-  g.appendChild(el('rect',{x:-w/2,y:-21,width:w,height:42,rx:8}));
-  const t=el('text',{'text-anchor':'middle',y:1,'font-size':12});
-  t.textContent=label;g.appendChild(t);
-  const b=el('text',{class:'born','text-anchor':'middle',y:15});
-  b.textContent=n.born?('born '+n.born):'';g.appendChild(b);
-  g.addEventListener('click',ev=>{ev.stopPropagation();select(n.id);});
-  root.appendChild(g);return{n,el:g};});
-
-function draw(){
-  root.setAttribute('transform',
-    `translate(${view.x},${view.y}) scale(${view.k})`);
-  for(const e of edgeEls){const a=byId[e.from],b=byId[e.to];
-    const vis=born(a)<=cutoff&&born(b)<=cutoff;
-    e.el.style.display=vis?'':'none';
-    e.el.setAttribute('x1',a.x);e.el.setAttribute('y1',a.y);
-    e.el.setAttribute('x2',b.x);e.el.setAttribute('y2',b.y);}
-  for(const {n,el:g} of nodeEls){
-    g.style.display=born(n)<=cutoff?'':'none';
-    g.setAttribute('transform',`translate(${n.x},${n.y})`);
-    g.classList.toggle('sel',selected===n.id);
-    const linked=!selected||selected===n.id||edges.some(e=>
-      (e.from===selected&&e.to===n.id)||(e.to===selected&&e.from===n.id));
-    g.classList.toggle('dim',!linked);}
+function layerRank(name){
+  const n = name.toLowerCase();
+  if (FRONT.includes(n)) return 0;
+  if (BACK.includes(n)) return 1;
+  if (n === 'root' || n === 'scripts' || n === 'tools') return 3;
+  return 2;
 }
-function born(n){return n.born?Date.parse(n.born):t0;}
-function esc(s){return String(s??'').replace(/[&<>"]/g,
-  c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const groups = new Map();
+for (const n of DATA.nodes){
+  const g = layerName(n.id);
+  if (!groups.has(g)) groups.set(g, []);
+  groups.get(g).push(n);
+}
+let layers = [...groups.entries()]
+  .map(([name, mods]) => ({name, mods,
+    commits: mods.reduce((s, m) => s + m.commits, 0)}))
+  .sort((a, b) => layerRank(a.name) - layerRank(b.name) ||
+                  b.commits - a.commits);
+if (layers.length > 5){
+  const rest = layers.splice(4);
+  layers.push({name: 'More', mods: rest.flatMap(l => l.mods),
+    commits: rest.reduce((s, l) => s + l.commits, 0)});
+}
+const groupOf = id => layers.find(l => l.mods.some(m => m.id === id))?.name;
+
+// --- isometric slabs ---
+const ISO = {x: 52, y: 26};
+const iso = (cx, cy, u, v) => [cx + (u - v) * ISO.x, cy + (u + v) * ISO.y];
+const world = document.getElementById('world');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (parent, name, attrs) => {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+};
+const pos = {};
+const layerEls = [];
+const topY = 150, gapY = layers.length > 1
+  ? Math.min(218, 620 / (layers.length - 1)) : 0;
+layers.forEach((L, li) => {
+  L.cx = 510; L.cy = topY + li * gapY;
+  const mods = [...L.mods].sort((a, b) => b.commits - a.commits);
+  const cols = Math.ceil(Math.sqrt(mods.length * 1.6)) || 1;
+  const rows = Math.ceil(mods.length / cols) || 1;
+  const W = cols + 0.9, D = rows + 0.9, depth = 20;
+  const g = el(world, 'g', {class: 'slab', 'data-layer': L.name});
+  const c = [iso(L.cx, L.cy, -W/2, -D/2), iso(L.cx, L.cy, W/2, -D/2),
+             iso(L.cx, L.cy, W/2, D/2), iso(L.cx, L.cy, -W/2, D/2)];
+  el(g, 'polygon', {class: 'side',
+    points: `${c[3]} ${c[2]} ${c[2][0]},${c[2][1]+depth} ${c[3][0]},${c[3][1]+depth}`});
+  el(g, 'polygon', {class: 'side',
+    points: `${c[1]} ${c[2]} ${c[2][0]},${c[2][1]+depth} ${c[1][0]},${c[1][1]+depth}`});
+  el(g, 'polygon', {class: 'top', points: c.join(' ')});
+  const t = el(g, 'text', {x: c[0][0] + 6, y: c[0][1] - 18, class: 'glabel'});
+  t.textContent = L.name.toUpperCase();
+  const s = el(g, 'text', {x: c[0][0] + 6, y: c[0][1] - 4, class: 'gsub'});
+  s.textContent = `${mods.length} modules · ${L.commits} commits`;
+  g.addEventListener('click', ev => {
+    if (ev.target.closest('.pin')) return; zoom(L);
+  });
+  mods.forEach((n, i) => {
+    const u = (i % cols) - cols / 2 + 0.5;
+    const v = Math.floor(i / cols) - rows / 2 + 0.5;
+    const [x, y] = iso(L.cx, L.cy, u, v);
+    pos[n.id] = [x, y];
+    const h = 10 + Math.min(46, n.commits * 2.4);
+    const p = el(g, 'g', {class: 'pin', 'data-node': n.id});
+    el(p, 'polygon', {class: 'block',
+      points: `${x-24},${y} ${x},${y-12} ${x+24},${y} ${x},${y+12}`});
+    el(p, 'polygon', {class: 'block',
+      points: `${x-24},${y} ${x},${y+12} ${x},${y+12-h} ${x-24},${y-h}`});
+    el(p, 'polygon', {class: 'block',
+      points: `${x+24},${y} ${x},${y+12} ${x},${y+12-h} ${x+24},${y-h}`});
+    el(p, 'polygon', {class: 'block',
+      points: `${x-24},${y-h} ${x},${y-12-h} ${x+24},${y-h} ${x},${y+12-h}`});
+    const side = (i % 2 === 0) ? 1 : -1;
+    const lift = 38 + Math.floor(i / cols) * 16;
+    el(p, 'line', {x1: x, y1: y - h - 12, x2: x, y2: y - h - lift, class: 'beam'});
+    el(p, 'circle', {cx: x, cy: y - h - 12, r: 3.2, class: 'glow'});
+    const lab = el(p, 'text', {x: x + side * 9, y: y - h - lift + 4,
+      'text-anchor': side > 0 ? 'start' : 'end'});
+    lab.textContent = n.id.length > 30 ? '…' + n.id.slice(-29) : n.id;
+    el(p, 'line', {x1: x, y1: y - h - lift, x2: x + side * 7,
+      y2: y - h - lift, class: 'leader'});
+    p.addEventListener('click', ev => {
+      ev.stopPropagation(); zoom(L); show(n.id);
+    });
+  });
+  layerEls.push({L, el: g});
+});
+// wires between module tops, shown only for the selected module
+const wireG = el(world, 'g', {});
+for (const e of DATA.edges){
+  if (!pos[e.from] || !pos[e.to]) continue;
+  const [x1, y1] = pos[e.from], [x2, y2] = pos[e.to];
+  el(wireG, 'path', {class: 'wire', 'data-from': e.from, 'data-to': e.to,
+    d: `M${x1},${y1-30} C ${x1},${y1-90} ${x2},${y2-90} ${x2},${y2-30}`,
+    'stroke-width': Math.min(2.4, 0.7 + e.w / 6)});
+}
+function zoom(L){
+  const k = 1.7, tx = 510 - L.cx * k, ty = 420 - L.cy * k;
+  world.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+  for (const {L: other, el: g} of layerEls)
+    g.classList.toggle('dim', other !== L);
+  document.getElementById('where').textContent =
+    `${L.name} layer — tap a module, or Whole system to pull back`;
+}
+document.getElementById('reset').onclick = () => {
+  world.style.transform = '';
+  for (const {el: g} of layerEls) g.classList.remove('dim');
+  document.getElementById('where').textContent = 'All layers';
+  overview();
+};
+
+// --- Atlas panel: Story / Decisions / Deps ---
 function decisionHTML(d){
-  const cite=[d.sha,d.pr?('PR #'+d.pr.join(', #')):'',
-    d.issues?('issue #'+d.issues.join(', #')):''].filter(Boolean).join(' · ');
-  return `<div class="decision"><div class="when">${esc(d.date)} · ${esc(d.by)}</div>`+
-    `${esc(d.what)}<div class="cite">${esc(cite)}</div></div>`;}
-
-function select(id){
-  selected=id;const n=byId[id];
-  const deps=edges.filter(e=>e.from===id).map(e=>e.to);
-  const users=edges.filter(e=>e.to===id).map(e=>e.from);
-  panel.innerHTML=`<h2>${esc(id)}</h2><div class="facts">`+
-    `${n.files} files · ${n.lines} lines · ${n.commits} commits<br>`+
-    `born ${esc(n.born||'?')} · last touched ${esc(n.latest||'?')}</div>`+
-    (deps.length?`<h3>Depends on</h3><div class="facts">${deps.map(esc).join('<br>')}</div>`:'')+
-    (users.length?`<h3>Used by</h3><div class="facts">${users.map(esc).join('<br>')}</div>`:'')+
-    (n.external&&n.external.length?`<h3>External</h3>`+
-      n.external.map(x=>`<span class="ext">${esc(x)}</span>`).join(''):'')+
-    `<h3>Decision timeline</h3>`+
-    (n.decisions&&n.decisions.length?n.decisions.map(decisionHTML).join('')
-      :'<div class="facts">No major decisions recorded.</div>');
-  draw();
+  const cite = [d.sha, d.pr ? 'PR #' + d.pr.join(', #') : '',
+    d.issues ? 'issue #' + d.issues.join(', #') : '']
+    .filter(Boolean).join(' · ');
+  return `<div class="dec"><i>${esc(d.date)} · ${esc(d.by)}</i>${esc(d.what)}` +
+    `<div class="cite">${esc(cite)}</div></div>`;
+}
+function show(id){
+  selected = id;
+  const n = byId[id], p = document.getElementById('panel');
+  document.querySelectorAll('.pin').forEach(el =>
+    el.classList.toggle('sel', el.dataset.node === id));
+  document.querySelectorAll('.wire').forEach(w =>
+    w.classList.toggle('hot', w.dataset.from === id || w.dataset.to === id));
+  const decs = n.decisions || [];
+  const body = tab === 'story'
+    ? (decs.length
+        ? `<div class="dec"><i>born ${n.born}</i>${esc(decs[0].what)}</div>
+           <div class="dec"><i>latest ${n.latest}</i>${esc(decs[decs.length-1].what)}</div>`
+        : '<p>No decisions recorded for this module.</p>') +
+      `<p style="font-size:14.5px;line-height:1.55">${n.files} files, ` +
+      `${n.lines} lines, touched by ${n.commits} commits. ` +
+      (deps(id).length
+        ? `Leans on ${deps(id).map(e => esc(e.to)).join(', ')}.`
+        : 'Depends on nothing internal.') + '</p>'
+    : tab === 'decisions'
+    ? (DATA.eras || []).map((e, i) => {
+        const ds = decs.filter(d => d.date >= e.from && d.date <= e.to);
+        return ds.length
+          ? `<details ${i === DATA.eras.length - 1 ? 'open' : ''}>` +
+            `<summary>Era ${i+1} · ${e.from} → ${e.to} (${ds.length})</summary>` +
+            ds.map(decisionHTML).join('') + '</details>' : '';
+      }).join('') || 'No decisions recorded.'
+    : `<p style="font-size:14.5px;line-height:1.7"><b>Depends on</b><br>` +
+      (deps(id).map(e => `${esc(e.to)} ×${e.w}`).join('<br>') || 'nothing') +
+      `<br><br><b>Used by</b><br>` +
+      (users(id).map(e => `${esc(e.from)} ×${e.w}`).join('<br>') || 'nothing') +
+      `<br><br><b>External</b><br>${(n.external || []).join(', ') || 'none'}</p>`;
+  p.innerHTML = `<h2>${esc(id)}</h2>` +
+    `<div class="facts">${esc(groupOf(id) || '')} · born ${n.born} · ` +
+    `last touched ${n.latest}</div>` +
+    `<div class="tabs">${['story','decisions','deps'].map(t =>
+      `<button data-t="${t}" class="${tab === t ? 'on' : ''}">` +
+      `${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>` + body;
+  p.querySelectorAll('.tabs button').forEach(b =>
+    b.onclick = () => { tab = b.dataset.t; show(id); });
 }
 function overview(){
-  selected=null;
-  panel.innerHTML=`<h2>${esc(DATA.repo)}</h2><div class="facts">`+
-    `${nodes.length} modules · ${edges.length} dependency edges<br>`+
-    `${DATA.from} → ${DATA.to}. Click a module, or drag the scrubber `+
-    `to watch the system grow.</div>`+
-    ((DATA.eras||[]).length?`<h3>Eras</h3>`+DATA.eras.map((e,i)=>
-      `<div class="decision"><div class="when">Era ${i+1} · ${e.from} → ${e.to} · ${e.commits} commits</div>`+
-      (e.modules_born&&e.modules_born.length?`Born: ${e.modules_born.map(esc).join(', ')}<br>`:'')+
-      (e.top&&e.top[0]?esc(e.top[0].what):'')+`</div>`).join(''):'')+
-    `<h3>Major decisions</h3>`+
-    (DATA.decisions||[]).slice(-12).map(decisionHTML).join('');
-  draw();
+  selected = null;
+  document.querySelectorAll('.pin').forEach(el => el.classList.remove('sel'));
+  document.querySelectorAll('.wire').forEach(w => w.classList.remove('hot'));
+  const p = document.getElementById('panel');
+  p.innerHTML = `<h2>${esc(DATA.repo)}</h2>` +
+    `<div class="facts">${layers.map(l =>
+      `${esc(l.name)}: ${l.mods.length} modules`).join('<br>')}<br>` +
+      `${DATA.from} → ${DATA.to}. Click a layer to zoom in, ` +
+      `a module for its story.</div>` +
+    ((DATA.eras || []).length
+      ? '<div class="facts"><b>Eras</b></div>' + DATA.eras.map((e, i) =>
+          `<div class="dec"><i>Era ${i+1} · ${e.from} → ${e.to} · ` +
+          `${e.commits} commits</i>` +
+          (e.modules_born && e.modules_born.length
+            ? `Born: ${e.modules_born.map(esc).join(', ')}<br>` : '') +
+          (e.top && e.top[0] ? esc(e.top[0].what) : '') + '</div>').join('')
+      : '');
 }
-svg.addEventListener('click',overview);
 
-// pan + zoom
-let drag=null;
-svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};});
-addEventListener('pointermove',e=>{if(!drag)return;
-  view.x+=e.clientX-drag.x;view.y+=e.clientY-drag.y;
-  drag={x:e.clientX,y:e.clientY};draw();});
-addEventListener('pointerup',()=>drag=null);
-svg.addEventListener('wheel',e=>{e.preventDefault();
-  view.k=Math.min(3,Math.max(0.3,view.k*(e.deltaY<0?1.1:0.9)));draw();},
-  {passive:false});
-
-// scrubber + decision pins
-const range=document.getElementById('range');
-const dateEl=document.getElementById('date');
-const eraEls=[];
-const ERA_COLORS=['#e9dcc0','#dcc7a0','#cdb287','#bfa06e','#b08d57','#9c7a45'];
-(DATA.eras||[]).forEach((era,i)=>{
-  const d=document.createElement('div');d.className='era';
-  const a=Date.parse(era.from),b=Date.parse(era.to);
-  d.style.left=((a-t0)/(t1-t0)*100)+'%';
-  d.style.width=Math.max(2,(b-a)/(t1-t0)*100)+'%';
-  d.style.background=ERA_COLORS[i%ERA_COLORS.length];
-  d.textContent=`Era ${i+1} · ${era.from.slice(5)}`;
-  d.title=`Era ${i+1}: ${era.from} to ${era.to} · ${era.commits} commits`+
-    (era.modules_born&&era.modules_born.length?
-      ` · born: ${era.modules_born.join(', ')}`:'')+
-    (era.top&&era.top[0]?` · ${era.top[0].what}`:'');
-  d.addEventListener('click',()=>{
-    range.value=(b-t0)/(t1-t0)*1000;setCutoff(+range.value);});
+// --- era scrubber ---
+const range = document.getElementById('range');
+const dateEl = document.getElementById('date');
+const eraEls = [];
+const ERA_COLORS = ['#e9dcc0','#dcc7a0','#cdb287','#bfa06e','#b08d57','#9c7a45'];
+(DATA.eras || []).forEach((era, i) => {
+  const d = document.createElement('div');
+  d.className = 'era';
+  const a = Date.parse(era.from), b = Date.parse(era.to);
+  d.style.left = ((a - t0) / (t1 - t0) * 100) + '%';
+  d.style.width = Math.max(2, (b - a) / (t1 - t0) * 100) + '%';
+  d.style.background = ERA_COLORS[i % ERA_COLORS.length];
+  d.textContent = `Era ${i+1} · ${era.from.slice(5)}`;
+  d.title = `Era ${i+1}: ${era.from} to ${era.to} · ${era.commits} commits` +
+    (era.modules_born && era.modules_born.length
+      ? ` · born: ${era.modules_born.join(', ')}` : '') +
+    (era.top && era.top[0] ? ` · ${era.top[0].what}` : '');
+  d.addEventListener('click', () => {
+    range.value = (b - t0) / (t1 - t0) * 1000;
+    setCutoff(+range.value);
+  });
   document.getElementById('eras').appendChild(d);
-  eraEls.push({era,el:d,a,b});
+  eraEls.push({era, el: d, a, b});
 });
-function setCutoff(v){cutoff=t0+(t1-t0)*v/1000;
-  dateEl.textContent=new Date(cutoff).toISOString().slice(0,10);
-  let now=null;
-  for(const e of eraEls){const on=cutoff>=e.a&&cutoff<=e.b+864e5;
-    e.el.classList.toggle('now',on);if(on)now=e;}
-  document.getElementById('eraname').textContent=now?
-    `— Era ${eraEls.indexOf(now)+1} of ${eraEls.length}`:'';
-  draw();}
-range.addEventListener('input',()=>setCutoff(+range.value));
-const pins=document.getElementById('pins');
-for(const d of (DATA.decisions||[])){
-  const p=document.createElement('div');p.className='pin';
-  p.style.left=((Date.parse(d.date)-t0)/(t1-t0)*100)+'%';
-  p.dataset.tip=`${d.date} — ${d.what}`;
-  p.title=p.dataset.tip;
-  p.addEventListener('click',()=>{
-    range.value=(Date.parse(d.date)-t0)/(t1-t0)*1000;
-    setCutoff(+range.value);});
+const pins = document.getElementById('pins');
+for (const d of (DATA.decisions || [])){
+  const p = document.createElement('div');
+  p.className = 'pin-dot';
+  p.style.left = ((Date.parse(d.date) - t0) / (t1 - t0) * 100) + '%';
+  p.title = `${d.date} — ${d.what}`;
+  p.addEventListener('click', () => {
+    range.value = (Date.parse(d.date) - t0) / (t1 - t0) * 1000;
+    setCutoff(+range.value);
+  });
   pins.appendChild(p);
 }
-function fit(){const r=svg.getBoundingClientRect();
-  view.k=Math.min(r.width/W,r.height/H)*0.98;
-  view.x=(r.width-W*view.k)/2;view.y=(r.height-H*view.k)/2;}
-fit();setCutoff(1000);overview();
-addEventListener('resize',()=>{fit();draw();});
+function setCutoff(v){
+  cutoff = t0 + (t1 - t0) * v / 1000;
+  dateEl.textContent = new Date(cutoff).toISOString().slice(0, 10);
+  let now = null;
+  for (const e of eraEls){
+    const on = cutoff >= e.a && cutoff <= e.b + 864e5;
+    e.el.classList.toggle('now', on);
+    if (on) now = e;
+  }
+  document.getElementById('eraname').textContent = now
+    ? `— Era ${eraEls.indexOf(now) + 1} of ${eraEls.length}` : '';
+  document.querySelectorAll('.pin').forEach(pin => {
+    const n = byId[pin.dataset.node];
+    pin.classList.toggle('unborn',
+      !!(n && n.born && Date.parse(n.born) > cutoff));
+  });
+}
+range.addEventListener('input', () => setCutoff(+range.value));
+setCutoff(1000);
+overview();
 </script>
 </body>
 </html>
