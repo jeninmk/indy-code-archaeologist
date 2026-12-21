@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="Georgia,serif">
+<rect width="960" height="600" fill="#121110"/>
+<text x="28" y="42" font-size="26" fill="#f3ead8">Indy — Code Archaeologist</text>
+<text x="28" y="66" font-size="15" font-style="italic" fill="#d8b36a">your codebase's history, dug up and mapped</text>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;-322 -190;-322 -190;0 0" keyTimes="0;0.18;0.38;0.78;1" dur="12s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="scale" additive="sum" values="1;1;1.75;1.75;1" keyTimes="0;0.18;0.38;0.78;1" dur="12s" repeatCount="indefinite"/>
+<polygon points="274,98 453,188 453,202 274,112" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="586,122 453,188 453,202 586,136" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="407,32 586,122 453,188 274,98" fill="#23201c" stroke="#6e5a44"/>
+<text x="411" y="24" font-size="13" letter-spacing="2" fill="#f3ead8" font-family="monospace">FRONTEND</text>
+<polygon points="274,216 453,306 453,320 274,230" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="586,240 453,306 453,320 586,254" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="407,150 586,240 453,306 274,216" fill="#23201c" stroke="#6e5a44"/>
+<text x="411" y="142" font-size="13" letter-spacing="2" fill="#f3ead8" font-family="monospace">BACKEND</text>
+<polygon points="251,323 476,436 476,450 251,337" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="609,369 476,436 476,450 609,383" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="384,256 609,369 476,436 251,323" fill="#23201c" stroke="#6e5a44"/>
+<text x="388" y="248" font-size="13" letter-spacing="2" fill="#f3ead8" font-family="monospace">LEGACY V1</text>
+<polygon points="320,452 453,519 453,533 320,466" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="540,476 453,519 453,533 540,490" fill="#171512" stroke="#4a3b2a"/>
+<polygon points="407,409 540,476 453,519 320,452" fill="#23201c" stroke="#6e5a44"/>
+<text x="411" y="401" font-size="13" letter-spacing="2" fill="#f3ead8" font-family="monospace">ROOT & SCRIPTS</text>
+<line x1="407" y1="170" x2="499" y2="216" stroke="#ffd166" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;0.95;0.95;0" keyTimes="0;0.4;0.48;0.78;0.9" dur="12s" repeatCount="indefinite"/></line>
+<line x1="499" y1="216" x2="407" y2="170" stroke="#ffd166" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;0.95;0.95;0" keyTimes="0;0.4;0.48;0.78;0.9" dur="12s" repeatCount="indefinite"/></line>
+<line x1="499" y1="216" x2="361" y2="192" stroke="#ffd166" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;0.95;0.95;0" keyTimes="0;0.4;0.48;0.78;0.9" dur="12s" repeatCount="indefinite"/></line>
+<line x1="453" y1="192" x2="499" y2="216" stroke="#ffd166" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;0.95;0.95;0" keyTimes="0;0.4;0.48;0.78;0.9" dur="12s" repeatCount="indefinite"/></line>
+<polygon points="387,76 407,86 407,40 387,30" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="427,76 407,86 407,40 427,30" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="387,30 407,20 427,30 407,40" fill="#38322a" stroke="#6b5a44"/>
+<line x1="407" y1="20" x2="407" y2="-0" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="407" cy="20" r="3" fill="#ffd166"/>
+<text x="415" y="-2" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="start" style="paint-order:stroke;stroke:#121110;stroke-width:4px">fe/routes</text>
+<polygon points="433,98 453,108 453,64 433,54" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="473,98 453,108 453,64 473,54" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="433,54 453,44 473,54 453,64" fill="#38322a" stroke="#6b5a44"/>
+<line x1="453" y1="44" x2="453" y2="24" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="453" cy="44" r="3" fill="#ffd166"/>
+<text x="445" y="22" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="end" style="paint-order:stroke;stroke:#121110;stroke-width:4px">fe/lib</text>
+<polygon points="479,122 499,132 499,120 479,110" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="519,122 499,132 499,120 519,110" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="479,110 499,100 519,110 499,120" fill="#38322a" stroke="#6b5a44"/>
+<line x1="499" y1="100" x2="499" y2="80" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="499" cy="100" r="3" fill="#ffd166"/>
+<polygon points="341,98 361,108 361,98 341,88" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="381,98 361,108 361,98 381,88" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="341,88 361,78 381,88 361,98" fill="#38322a" stroke="#6b5a44"/>
+<line x1="361" y1="78" x2="361" y2="58" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="361" cy="78" r="3" fill="#ffd166"/>
+<polygon points="387,194 407,204 407,172 387,162" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="427,194 407,204 407,172 427,162" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="387,162 407,152 427,162 407,172" fill="#38322a" stroke="#6b5a44"/>
+<line x1="407" y1="152" x2="407" y2="132" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="407" cy="152" r="3" fill="#ffd166"/>
+<text x="415" y="130" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="start" style="paint-order:stroke;stroke:#121110;stroke-width:4px">be/app</text>
+<polygon points="433,216 453,226 453,196 433,186" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="473,216 453,226 453,196 473,186" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="433,186 453,176 473,186 453,196" fill="#38322a" stroke="#6b5a44"/>
+<line x1="453" y1="176" x2="453" y2="156" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="453" cy="176" r="3" fill="#ffd166"/>
+<text x="445" y="154" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="end" style="paint-order:stroke;stroke:#121110;stroke-width:4px">be/tests</text>
+<polygon points="479,240 499,250 499,224 479,214" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="519,240 499,250 499,224 519,214" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="479,214 499,204 519,214 499,224" fill="#38322a" stroke="#ffd166"/>
+<line x1="499" y1="204" x2="499" y2="184" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="499" cy="204" r="3" fill="#ffd166"/>
+<text x="507" y="182" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="start" style="paint-order:stroke;stroke:#121110;stroke-width:4px">be/app/collectors</text>
+<polygon points="341,216 361,226 361,206 341,196" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="381,216 361,226 361,206 381,196" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="341,196 361,186 381,196 361,206" fill="#38322a" stroke="#6b5a44"/>
+<line x1="361" y1="186" x2="361" y2="166" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="361" cy="186" r="3" fill="#ffd166"/>
+<text x="353" y="164" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="end" style="paint-order:stroke;stroke:#121110;stroke-width:4px">be/app/engine</text>
+<polygon points="387,240 407,250 407,240 387,230" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="427,240 407,250 407,240 427,230" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="387,230 407,220 427,230 407,240" fill="#38322a" stroke="#6b5a44"/>
+<line x1="407" y1="220" x2="407" y2="200" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="407" cy="220" r="3" fill="#ffd166"/>
+<text x="415" y="198" font-size="11" fill="#f3ead8" font-family="monospace" text-anchor="start" style="paint-order:stroke;stroke:#121110;stroke-width:4px">be/scripts</text>
+<polygon points="364,300 384,310 384,300 364,290" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="404,300 384,310 384,300 404,290" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="364,290 384,280 404,290 384,300" fill="#38322a" stroke="#6b5a44"/>
+<line x1="384" y1="280" x2="384" y2="260" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="384" cy="280" r="3" fill="#ffd166"/>
+<polygon points="410,323 430,333 430,323 410,313" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="450,323 430,333 430,323 450,313" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="410,313 430,303 450,313 430,323" fill="#38322a" stroke="#6b5a44"/>
+<line x1="430" y1="303" x2="430" y2="283" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="430" cy="303" r="3" fill="#ffd166"/>
+<polygon points="456,346 476,356 476,346 456,336" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="496,346 476,356 476,346 496,336" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="456,336 476,326 496,336 476,346" fill="#38322a" stroke="#6b5a44"/>
+<line x1="476" y1="326" x2="476" y2="306" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="476" cy="326" r="3" fill="#ffd166"/>
+<polygon points="502,369 522,379 522,369 502,359" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="542,369 522,379 522,369 542,359" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="502,359 522,349 542,359 522,369" fill="#38322a" stroke="#6b5a44"/>
+<line x1="522" y1="349" x2="522" y2="329" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="522" cy="349" r="3" fill="#ffd166"/>
+<polygon points="318,323 338,333 338,323 318,313" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="358,323 338,333 338,323 358,313" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="318,313 338,303 358,313 338,323" fill="#38322a" stroke="#6b5a44"/>
+<line x1="338" y1="303" x2="338" y2="283" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="338" cy="303" r="3" fill="#ffd166"/>
+<polygon points="364,346 384,356 384,346 364,336" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="404,346 384,356 384,346 404,336" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="364,336 384,326 404,336 384,346" fill="#38322a" stroke="#6b5a44"/>
+<line x1="384" y1="326" x2="384" y2="306" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="384" cy="326" r="3" fill="#ffd166"/>
+<polygon points="410,369 430,379 430,369 410,359" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="450,369 430,379 430,369 450,359" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="410,359 430,349 450,359 430,369" fill="#38322a" stroke="#6b5a44"/>
+<line x1="430" y1="349" x2="430" y2="329" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="430" cy="349" r="3" fill="#ffd166"/>
+<polygon points="387,452 407,462 407,452 387,442" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="427,452 407,462 407,452 427,442" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="387,442 407,432 427,442 407,452" fill="#38322a" stroke="#6b5a44"/>
+<line x1="407" y1="432" x2="407" y2="412" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="407" cy="432" r="3" fill="#ffd166"/>
+<polygon points="433,476 453,486 453,476 433,466" fill="#26221d" stroke="#6b5a44"/>
+<polygon points="473,476 453,486 453,476 473,466" fill="#2e2a24" stroke="#6b5a44"/>
+<polygon points="433,466 453,456 473,466 453,476" fill="#38322a" stroke="#6b5a44"/>
+<line x1="453" y1="456" x2="453" y2="436" stroke="#ffd166" stroke-opacity="0.65"/>
+<circle cx="453" cy="456" r="3" fill="#ffd166"/>
+</g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.5;0.58;0.8;0.92" dur="12s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="60 0;60 0;0 0;0 0;60 0" keyTimes="0;0.5;0.58;0.8;0.92" dur="12s" repeatCount="indefinite"/><rect x="642" y="96" width="300" height="374" rx="14" fill="#fffdf6" stroke="#2b2118" stroke-width="2"/><text x="660" y="126" font-size="14" font-family="monospace" fill="#2b2118">backend/app/collectors</text><text x="660" y="148" font-size="13" fill="#6b5a44">Backend · born 2026-11-23</text>
+<rect x="660" y="164" width="80" height="26" rx="13" fill="#2b2118" stroke="#2b2118"/><text x="700" y="181" font-size="12" fill="#f7f1e3" text-anchor="middle">Story</text>
+<rect x="748" y="164" width="80" height="26" rx="13" fill="#fffdf6" stroke="#2b2118"/><text x="788" y="181" font-size="12" fill="#2b2118" text-anchor="middle">Decisions</text>
+<rect x="836" y="164" width="80" height="26" rx="13" fill="#fffdf6" stroke="#2b2118"/><text x="876" y="181" font-size="12" fill="#2b2118" text-anchor="middle">Deps</text>
+<text x="660" y="220" font-size="13" fill="#6b5a44">born 2026-11-23</text>
+<text x="660" y="240" font-size="13" fill="#2b2118">Re-platform: FastAPI backend</text>
+<text x="660" y="260" font-size="13" fill="#2b2118">with collectors + engine.</text>
+<text x="660" y="280" font-size="13" fill="#2b2118"></text>
+<text x="660" y="300" font-size="13" fill="#6b5a44">latest 2026-12-11</text>
+<text x="660" y="320" font-size="13" fill="#2b2118">Source registry and</text>
+<text x="660" y="340" font-size="13" fill="#2b2118">celebrity collector.</text>
+<text x="660" y="360" font-size="13" fill="#2b2118"></text>
+<text x="660" y="380" font-size="13" fill="#2b2118">9 files, 2225 lines, 9 commits.</text>
+<text x="660" y="400" font-size="13" fill="#2b2118">Leans on be/app and</text>
+<text x="660" y="420" font-size="13" fill="#2b2118">be/app/engine.</text>
+</g>
+<rect x="28" y="552" width="108" height="22" rx="4" fill="#e9dcc0"/><text x="34" y="567" font-size="11" font-family="monospace" fill="#2b2118">Era 1</text>
+<rect x="390" y="552" width="108" height="22" rx="4" fill="#dcc7a0"/><text x="396" y="567" font-size="11" font-family="monospace" fill="#2b2118">Era 2</text>
+<rect x="607" y="552" width="72" height="22" rx="4" fill="#cdb287"/><text x="613" y="567" font-size="11" font-family="monospace" fill="#2b2118">Era 3</text>
+<rect x="896" y="552" width="36" height="22" rx="4" fill="#bfa06e"/><text x="902" y="567" font-size="11" font-family="monospace" fill="#2b2118">Era 4</text>
+<text x="28" y="540" font-size="13" font-family="monospace" fill="#d8b36a">/indy map · click a layer, tap a module, scrub through time</text>
+</svg>

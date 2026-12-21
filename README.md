@@ -2,6 +2,10 @@
 
 *It belongs in a museum. Your codebase's history, dug up and mapped.*
 
+[![skills.sh](https://skills.sh/b/jeninmk/indy-code-archaeologist)](https://skills.sh/jeninmk/indy-code-archaeologist)
+
+![Indy demo: isometric layer map of a real codebase, zooming into a module](assets/demo.svg)
+
 Indy is an AI agent skill that does code archaeology: it digs through git
 history, pull requests, and issues to explain **why** code exists, writes a
 cited **decision timeline** of how a codebase evolved, and draws an
@@ -51,7 +55,7 @@ Add `--deep` to any mode for the long version.
 
 ## Status
 
-Milestones 1-3 done: `dig.py` (history mining, `why`/`timeline` modes),
+Milestones 1-4 done (readability redesign and publish included): `dig.py` (history mining, `why`/`timeline` modes),
 `graph.py` (module dependency graph joined with history), and `render.py`
 (isometric layer map (zoom into each area, Atlas Story/Decisions/Deps panel, era scrubber); era detection with a cited `.indy/timeline.md` report),
 verified against a real repository. See [PLAN.md](PLAN.md).
