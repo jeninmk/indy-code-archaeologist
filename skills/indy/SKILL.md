@@ -14,6 +14,10 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - `why <file[:line[-line]] | module | "string">` — why this exists.
 - `map` — interactive HTML system diagram; each module carries its timeline.
 - `timeline` — decision history of the whole repo, by era.
+- `diff [base]` — history a change touches (review/blast-radius check);
+  flags files that were reverted before.
+- `tour` — beginner onboarding path: entry points first, calm modules
+  before hotspots, a first task per stop.
 - `--deep` on any mode for the long version. Default is fast.
 
 ## Workflow
@@ -27,6 +31,8 @@ It belongs in a museum. Dig first, answer short, cite everything.
    python3 <skill-dir>/scripts/dig.py --repo . --why-string "sleep(37)"
    python3 <skill-dir>/scripts/dig.py --repo . --module src/auth
    python3 <skill-dir>/scripts/dig.py --repo . --timeline
+   python3 <skill-dir>/scripts/dig.py --repo . --diff main
+   python3 <skill-dir>/scripts/graph.py --repo . --tour
    python3 <skill-dir>/scripts/graph.py --repo .        # map data
    python3 <skill-dir>/scripts/render.py --repo .       # map page
    ```
@@ -52,6 +58,10 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - Default reply: at most 10 lines. `why` answers are 3 lines:
   what introduced it, the PR/issue behind it, whether the reason still holds.
 - `map` reply: one-line summary plus the generated file path.
+- `diff` reply: files touched, warnings first (prior reverts), then the
+  top decisions the change steps on, cited. At most 10 lines.
+- `tour` reply: the first 5 stops in one line each; full tour is
+  `.indy/tour.md`, link it.
 - `timeline` reply: name each era from its top decisions and modules
   born (for example "the collector era"), one line per era with its
   date range and a citation, then the top decisions overall. The full

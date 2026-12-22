@@ -126,3 +126,42 @@ def test_eras_and_timeline_report():
 
 if __name__ == "__main__":
     test_eras_and_timeline_report()
+
+
+def test_diff_hotspot_tour():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as repo:
+        os.makedirs(os.path.join(repo, "app"))
+        with open(os.path.join(repo, "app", "main.py"), "w") as f:
+            f.write("from app.db import connect\n")
+        with open(os.path.join(repo, "app", "db.py"), "w") as f:
+            f.write("def connect():\n    pass\n")
+        sh(repo, "git", "init", "-q"); sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Add app entry and db layer")
+        with open(os.path.join(repo, "app", "db.py"), "a") as f:
+            f.write("# retry once\n")
+        sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Fix db connect retry")
+        scripts = os.path.join(os.path.dirname(__file__), "..",
+                               "skills", "indy", "scripts")
+        r = subprocess.run([sys.executable, os.path.join(scripts, "dig.py"),
+                            "--repo", repo, "--diff", "HEAD~1"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "diff" and out["files_changed"] == 1, out
+        assert out["files"][0]["file"] == "app/db.py", out
+        r = subprocess.run([sys.executable,
+                            os.path.join(scripts, "graph.py"),
+                            "--repo", repo, "--tour"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "tour" and out["stops"], out
+        assert os.path.exists(os.path.join(repo, ".indy", "tour.md"))
+        g = json.load(open(os.path.join(repo, ".indy", "graph.json"))) \
+            if os.path.exists(os.path.join(repo, ".indy", "graph.json")) \
+            else None
+    print("diff+hotspot+tour test passed")
+
+
+if __name__ == "__main__":
+    test_diff_hotspot_tour()

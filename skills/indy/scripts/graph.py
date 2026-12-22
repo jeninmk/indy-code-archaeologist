@@ -212,6 +212,17 @@ def build(repo, depth=None):
                            for f in c["files"] if
                            os.path.splitext(f["p"])[1] in CODE_EXT)]
         touching.sort(key=lambda c: c["date"])
+        node["churn"] = sum(f["a"] + f["d"] for c in touching
+                            for f in c["files"]
+                            if module_of(f["p"], depth) == mod)
+        co = Counter()
+        for c in touching:
+            for f in c["files"]:
+                other = module_of(f["p"], depth)
+                if other != mod and os.path.splitext(f["p"])[1] in CODE_EXT:
+                    co[other] += 1
+        node["changes_with"] = [{"module": m, "times": n}
+                                for m, n in co.most_common(4)]
         if touching:
             node["born"] = touching[0]["date"]
             node["latest"] = touching[-1]["date"]
@@ -226,6 +237,19 @@ def build(repo, depth=None):
             node["born"] = node["latest"] = None
             node["commits"] = 0
             node["decisions"] = []
+    # Hotspot: churn x coupling, scaled 0-100 against the worst module.
+    coupling = Counter()
+    for (a, b), w in edges.items():
+        coupling[a] += w
+        coupling[b] += w
+    raw = {m: (n.get("churn", 0) * (1 + coupling[m])) ** 0.5
+           for m, n in modules.items()}
+    peak = max(raw.values()) or 1
+    for mod, node in modules.items():
+        node["coupling"] = coupling[mod]
+        node["hotspot"] = round(100 * raw[mod] / peak)
+        node["risk"] = ("high" if node["hotspot"] >= 70 else
+                        "medium" if node["hotspot"] >= 40 else "low")
     return {
         **dig.repo_info(repo, commits),
         "depth": depth,
@@ -237,16 +261,65 @@ def build(repo, depth=None):
     }
 
 
+ENTRY_HINTS = ("route", "app", "main", "page", "index", "server", "cli")
+
+
+def tour(repo, graph):
+    """Beginner onboarding path: entry points first, then calm modules
+    before hot ones. Writes .indy/tour.md, returns compact summary."""
+    def rank(n):
+        entry = 0 if any(h in n["id"].lower() for h in ENTRY_HINTS) else 1
+        # Among entry points, the living ones first: a legacy app folder
+        # untouched since the re-platform is not where users enter now.
+        latest = n["latest"] or ""
+        return (entry, tuple(-ord(ch) for ch in latest),
+                n["hotspot"], n["lines"])
+    stops = sorted(graph["nodes"], key=rank)
+    lines = [f"# {graph['repo']} — Indy tour", "",
+             "A first walk through the codebase: where users enter, then "
+             "calm ground before hotspots. Every stop cites its history.",
+             ""]
+    out = []
+    for i, n in enumerate(stops, 1):
+        first = n["decisions"][0] if n["decisions"] else None
+        task = ("Read it and trace one request through it."
+                if n["risk"] == "high" else
+                "Safe first change: small, low-coupling ground.")
+        lines += [f"## Stop {i}: {n['id']}", "",
+                  f"{n['files']} files, {n['lines']} lines, born "
+                  f"{n['born']}, hotspot {n['hotspot']} ({n['risk']} risk).",
+                  (f"Born in: {first['what']} ({first['sha']}, "
+                   f"{first['date']})." if first else ""),
+                  f"First task: {task}", ""]
+        out.append({"stop": i, "module": n["id"], "risk": n["risk"],
+                    "hotspot": n["hotspot"],
+                    "born_in": first["what"] if first else None})
+    try:
+        os.makedirs(os.path.join(repo, ".indy"), exist_ok=True)
+        with open(os.path.join(repo, ".indy", "tour.md"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        report = ".indy/tour.md"
+    except OSError:
+        report = None
+    return {"mode": "tour", "repo": graph["repo"], "stops": out,
+            "report": report}
+
+
 def main():
     ap = argparse.ArgumentParser(description="Indy graph")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--depth", type=int)
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--tour", action="store_true")
     args = ap.parse_args()
     repo = os.path.abspath(args.repo)
     if dig.git(repo, "rev-parse", "--git-dir").strip() == "":
         dig.fail(f"not a git repository: {repo}")
     graph = build(repo, args.depth)
+    if args.tour:
+        print(json.dumps(tour(repo, graph), separators=(",", ":")))
+        return
     if not args.no_cache:
         os.makedirs(os.path.join(repo, ".indy"), exist_ok=True)
         with open(os.path.join(repo, ".indy", "graph.json"), "w") as fh:
@@ -257,6 +330,10 @@ def main():
                            "born": n["born"], "commits": n["commits"]}
                           for n in graph["nodes"]]
     summary["edges"] = len(graph["edges"])
+    summary["hotspots"] = [
+        {"id": n["id"], "hotspot": n["hotspot"], "risk": n["risk"],
+         "churn": n["churn"], "coupling": n["coupling"]}
+        for n in sorted(graph["nodes"], key=lambda n: -n["hotspot"])[:5]]
     if not args.no_cache:
         summary["graph"] = ".indy/graph.json"
     print(json.dumps(summary, separators=(",", ":")))

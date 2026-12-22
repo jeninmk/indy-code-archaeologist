@@ -11,6 +11,7 @@ Usage:
   dig.py [--repo PATH] --why-string "literal text"
   dig.py [--repo PATH] --timeline [--max 25]
   dig.py [--repo PATH] --module PATH
+  dig.py [--repo PATH] --diff [BASE_REF]   (default HEAD~1)
 Add --deep to raise caps. Errors are JSON too, never tracebacks.
 """
 import argparse
@@ -353,6 +354,51 @@ def write_timeline_report(repo, era_list, picked, commits):
         return None
 
 
+def diff_mode(repo, commits, base, deep):
+    """History a change touches: files in base..HEAD plus uncommitted,
+    each with its born/latest/reverts and top decisions, so a reviewer
+    sees what the diff is stepping on."""
+    base = base or "HEAD~1"
+    if git(repo, "rev-parse", "--verify", "-q", base).strip() == "":
+        fail(f"unknown base ref: {base}")
+    changed = set(git(repo, "diff", "--name-only",
+                      f"{base}...HEAD").split())
+    changed |= set(git(repo, "diff", "--name-only", "HEAD").split())
+    changed |= set(git(repo, "ls-files", "--others",
+                       "--exclude-standard").split())
+    by_sha = {c["sha"]: c for c in commits}
+    files = []
+    for path in sorted(changed):
+        touching = []
+        for sha in git(repo, "log", "--follow",
+                       "--pretty=format:%H", "--", path).split():
+            c = by_sha.get(sha[:10])
+            if c:
+                if not c["files"]:
+                    c["files"] = commit_files(repo, c["sha"])
+                touching.append(c)
+        scored = sorted((c for c in touching if decision_score(c) > 0),
+                        key=lambda c: (decision_score(c), c["date"]),
+                        reverse=True)
+        entry = {"file": path, "touches": len(touching)}
+        if touching:
+            entry["born"] = brief(touching[-1])
+            entry["latest"] = brief(touching[0])
+            entry["decisions"] = [brief(c) for c in
+                                  scored[:6 if deep else 3]]
+            reverts = [brief(c) for c in touching if c["revert"]]
+            if reverts:
+                entry["reverts"] = reverts
+                entry["warning"] = ("this file was reverted before; "
+                                    "check the reason still holds")
+        else:
+            entry["note"] = "new file, no history"
+        files.append(entry)
+    return {"mode": "diff", "base": base, "files_changed": len(files),
+            "files": files[:40 if deep else 20],
+            "warnings": [f["file"] for f in files if "warning" in f]}
+
+
 def module(repo, commits, path, deep):
     touching = [c for c in commits
                 if any(f["p"].startswith(path) for f in c["files"])]
@@ -408,6 +454,7 @@ def main():
     ap.add_argument("--why-string")
     ap.add_argument("--timeline", action="store_true")
     ap.add_argument("--module")
+    ap.add_argument("--diff", nargs="?", const="HEAD~1")
     ap.add_argument("--max", type=int, default=25)
     ap.add_argument("--deep", action="store_true")
     ap.add_argument("--no-cache", action="store_true")
@@ -431,6 +478,8 @@ def main():
         result = why_string(repo, commits, args.why_string, args.deep)
     elif args.module:
         result = module(repo, commits, args.module, args.deep)
+    elif args.diff:
+        result = diff_mode(repo, commits, args.diff, args.deep)
     elif args.timeline:
         result = timeline(repo, commits, args.max, args.deep)
     else:

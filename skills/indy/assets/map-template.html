@@ -274,7 +274,14 @@ function show(id){
       (deps(id).map(e => `${esc(e.to)} ×${e.w}`).join('<br>') || 'nothing') +
       `<br><br><b>Used by</b><br>` +
       (users(id).map(e => `${esc(e.from)} ×${e.w}`).join('<br>') || 'nothing') +
-      `<br><br><b>External</b><br>${(n.external || []).join(', ') || 'none'}</p>`;
+      `<br><br><b>External</b><br>${(n.external || []).join(', ') || 'none'}` +
+      (n.hotspot != null
+        ? `<br><br><b>Hotspot</b> ${n.hotspot}/100 (${esc(n.risk)} risk, ` +
+          `churn ${n.churn}, coupling ${n.coupling})` : '') +
+      (n.changes_with && n.changes_with.length
+        ? `<br><br><b>Changes with</b><br>` +
+          n.changes_with.map(c => `${esc(c.module)} ×${c.times}`).join('<br>')
+        : '') + '</p>';
   p.innerHTML = `<h2>${esc(id)}</h2>` +
     `<div class="facts">${esc(groupOf(id) || '')} · born ${n.born} · ` +
     `last touched ${n.latest}</div>` +
