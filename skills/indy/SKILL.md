@@ -82,6 +82,11 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - `compare` reply: modules born/died first, then edge changes, cited by ref.
 - Edge confidence: exact imports are fact; alias/inferred edges are
   labeled in the map and must be hedged in chat.
+- GitLab repos work too: MR refs (!123) are parsed and titles fetched
+  via glab when available. Digging is incremental from `.indy/cache.json`.
+- All JSON carries `"schema": 1` (see references/schema.md). The map
+  also writes a text version, `.indy/map.md`, for screen readers and
+  terminals; offer it when the HTML map is not usable.
 - `timeline` reply: name each era from its top decisions and modules
   born (for example "the collector era"), one line per era with its
   date range and a citation, then the top decisions overall. The full

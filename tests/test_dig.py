@@ -227,3 +227,32 @@ def test_adr_compare_confidence():
 
 if __name__ == "__main__":
     test_adr_compare_confidence()
+
+
+def test_fixtures_and_schema():
+    import tempfile as tf
+    fixtures = os.path.join(os.path.dirname(__file__), "fixtures")
+    scripts = os.path.join(os.path.dirname(__file__), "..",
+                           "skills", "indy", "scripts")
+    for lang in ("ts", "java", "go", "rust"):
+        with tf.TemporaryDirectory() as repo:
+            subprocess.run(["cp", "-r", os.path.join(fixtures, lang) + "/.",
+                            repo], check=True)
+            sh(repo, "git", "init", "-q"); sh(repo, "git", "add", ".")
+            sh(repo, "git", "commit", "-qm", f"Add {lang} fixture")
+            r = subprocess.run([sys.executable,
+                                os.path.join(scripts, "graph.py"),
+                                "--repo", repo],
+                               capture_output=True, text=True)
+            out = json.loads(r.stdout)
+            assert "error" not in out, (lang, out)
+            graph = json.load(open(os.path.join(repo, ".indy",
+                                                "graph.json")))
+            assert graph["schema"] == 1 and graph["edges"], (lang, graph)
+            assert all(e["confidence"] in ("exact", "alias", "inferred")
+                       for e in graph["edges"]), lang
+    print("fixtures+schema test passed")
+
+
+if __name__ == "__main__":
+    test_fixtures_and_schema()

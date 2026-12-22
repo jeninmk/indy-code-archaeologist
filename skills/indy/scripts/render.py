@@ -44,8 +44,14 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(page)
+    sys.path.insert(0, HERE)
+    import graph as graph_mod
+    md_path = os.path.join(repo, ".indy", "map.md")
+    with open(md_path, "w", encoding="utf-8") as fh:
+        fh.write(graph_mod.summary_md(graph))
     print(json.dumps({
         "map": os.path.relpath(out, repo),
+        "map_text": ".indy/map.md",
         "modules": len(graph["nodes"]),
         "edges": len(graph["edges"]),
         "decisions": len(graph.get("decisions", [])),

@@ -62,7 +62,7 @@ answers assume git fluency.
 
 ## Plan
 
-### Phase 1 — Daily-driver depth (developer + beginner)
+### Phase 1 — shipped Dec 21, 2026 — Daily-driver depth (developer + beginner)
 1. `why --diff` / PR mode: given a branch or PR, list the decisions and
    history the change touches; flag reverts and prior fixes in the area.
 2. Co-change + hotspot score per module in graph JSON and Deps tab
@@ -73,7 +73,7 @@ answers assume git fluency.
 Acceptance: each mode answers in the existing output contract; Bias and
 Indy repos as fixtures; tests for scoring and tour ordering.
 
-### Phase 2 — Team reporting (scrum master + lead)
+### Phase 2 — shipped Dec 21, 2026 — Team reporting (scrum master + lead)
 4. `since <date|tag>` mode: shipped decisions in a window, grouped by
    era/module, exportable as plain-language status markdown.
 5. Stale and orphan report: modules untouched for N months, modules
@@ -84,7 +84,7 @@ Indy repos as fixtures; tests for scoring and tour ordering.
 Acceptance: a sprint report generated from Bias history reads correctly
 against the real PR list; ownership numbers reproducible from git log.
 
-### Phase 3 — Architecture receipts (lead)
+### Phase 3 — shipped Dec 21, 2026 — Architecture receipts (lead)
 7. ADR export: draft architecture decision records from top decisions
    (context from commit/PR text, status inferred and labeled).
 8. Compare mode: map/timeline diff between two refs (modules born/died,
@@ -94,7 +94,7 @@ against the real PR list; ownership numbers reproducible from git log.
 Acceptance: ADR drafts need only human editing, not fact-checking;
 compare on Bias Nov 23 vs Dec 18 shows the re-platform honestly.
 
-### Phase 4 — Scale and trust (everyone)
+### Phase 4 — shipped Dec 21, 2026 — Scale and trust (everyone)
 10. Incremental dig with `--since <sha>` using the cache; target under
     5 seconds on a 10k-commit repo for repeat runs.
 11. GitLab merge-request enrichment parity with GitHub PRs.

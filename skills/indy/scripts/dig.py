@@ -22,7 +22,9 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 
+SCHEMA = 1
 PR_RE = re.compile(r"(?:Merge pull request #(\d+)|\(#(\d+)\)|PR #(\d+))", re.I)
+MR_RE = re.compile(r"(?:merge request[^!\n]*!(\d+)|\(!(\d+)\)|MR !(\d+))", re.I)
 ISSUE_RE = re.compile(r"(?:close[sd]?|fixe[sd]?|resolve[sd]?)\s+#(\d+)", re.I)
 REF_RE = re.compile(r"#(\d+)")
 REVERT_RE = re.compile(r'^Revert "(.+)"', re.I)
@@ -68,6 +70,8 @@ def parse_commits(raw):
                     dele = 0 if m.group(2) == "-" else int(m.group(2))
                     files.append({"p": m.group(3), "a": add, "d": dele})
         prs = sorted({int(g) for m in PR_RE.finditer(subject + " " + body)
+                      for g in m.groups() if g} |
+                     {int(g) for m in MR_RE.finditer(subject + " " + body)
                       for g in m.groups() if g})
         issues = sorted({int(x) for x in ISSUE_RE.findall(subject + " " + body)})
         commits.append({
@@ -81,8 +85,27 @@ def parse_commits(raw):
     return commits
 
 
-def all_commits(repo):
+def all_commits(repo, use_cache=True):
+    """Incremental: reuse .indy/cache.json when HEAD is unchanged, or
+    dig only the new commits since the cached head."""
     fmt = SEP.join(["%H", "%aI", "%an", "%s", "%b", "%P"]) + REC
+    head = git(repo, "rev-parse", "HEAD").strip()
+    cache_path = os.path.join(repo, ".indy", "cache.json")
+    if use_cache and head and os.path.exists(cache_path):
+        try:
+            cache = json.load(open(cache_path, encoding="utf-8"))
+            cached = cache.get("commits", [])
+            if cache.get("head") == head and cached:
+                return cached
+            if cache.get("head") and cached:
+                raw = git(repo, "log", f"{cache['head']}..HEAD",
+                          f"--pretty=format:{fmt}")
+                fresh = parse_commits(raw)
+                seen = {c["sha"] for c in fresh}
+                return fresh + [c for c in cached
+                                if c["sha"] not in seen]
+        except (OSError, ValueError):
+            pass
     raw = git(repo, "log", "--all", f"--pretty=format:{fmt}")
     return parse_commits(raw)
 
@@ -512,9 +535,12 @@ def module(repo, commits, path, deep):
 
 
 def enrich_github(repo, result):
-    """Best-effort PR titles via gh; silent when unavailable."""
-    if subprocess.run(["which", "gh"], capture_output=True).returncode != 0:
-        result["gh"] = "unavailable: PR titles not fetched"
+    """Best-effort PR/MR titles via gh or glab; silent when unavailable."""
+    remote = git(repo, "remote", "get-url", "origin")
+    tool = "glab" if "gitlab" in remote else "gh"
+    if subprocess.run(["which", tool], capture_output=True).returncode != 0:
+        result[tool] = f"unavailable: {'MR' if tool == 'glab' else 'PR'} " \
+                       "titles not fetched"
         return
     prs = set()
     def collect(obj):
@@ -530,10 +556,17 @@ def enrich_github(repo, result):
     collect(result)
     titles = {}
     for n in sorted(prs)[:25]:
-        r = subprocess.run(
-            ["gh", "pr", "view", str(n), "--json", "title,state",
-             "-q", ".title + \" (\" + .state + \")\""],
-            cwd=repo, capture_output=True, text=True)
+        cmd = (["glab", "mr", "view", str(n), "--output", "json"]
+               if tool == "glab" else
+               ["gh", "pr", "view", str(n), "--json", "title,state",
+                "-q", ".title + \" (\" + .state + \")\""])
+        r = subprocess.run(cmd, cwd=repo, capture_output=True, text=True)
+        if tool == "glab" and r.returncode == 0 and r.stdout.strip():
+            try:
+                mr = json.loads(r.stdout)
+                r.stdout = f"{mr.get('title', '')} ({mr.get('state', '')})"
+            except ValueError:
+                r.stdout = ""
         if r.returncode == 0 and r.stdout.strip():
             titles[str(n)] = r.stdout.strip()
     if titles:
@@ -558,7 +591,7 @@ def main():
     repo = os.path.abspath(args.repo)
     if git(repo, "rev-parse", "--git-dir").strip() == "":
         fail(f"not a git repository: {repo}")
-    commits = all_commits(repo)
+    commits = all_commits(repo, use_cache=not args.no_cache)
     if not commits:
         fail("repository has no commits")
     # Attach file lists only where needed (timeline/module scoring).
@@ -583,14 +616,16 @@ def main():
         result = timeline(repo, commits, args.max, args.deep)
     else:
         result = {"mode": "summary"}
-    result = {**repo_info(repo, commits), **result}
+    result = {"schema": SCHEMA, **repo_info(repo, commits), **result}
     enrich_github(repo, result)
 
     if not args.no_cache:
         cache_dir = os.path.join(repo, ".indy")
         os.makedirs(cache_dir, exist_ok=True)
         with open(os.path.join(cache_dir, "cache.json"), "w") as fh:
-            json.dump({"commits": [{k: v for k, v in c.items()
+            json.dump({"schema": SCHEMA,
+                       "head": git(repo, "rev-parse", "HEAD").strip(),
+                       "commits": [{k: v for k, v in c.items()
                                     if k != "body"} | {"body": c["body"][:2000]}
                                    for c in commits]}, fh)
         result["cache"] = ".indy/cache.json"
