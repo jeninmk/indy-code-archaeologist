@@ -24,16 +24,29 @@ npx skills add jeninmk/indy-code-archaeologist --skill indy
 
 Works with Claude Code, Codex, Cursor, and other agents that support the
 open Agent Skills format. Requires git and Python 3 (standard library only,
-nothing to pip install). The GitHub CLI (`gh`) is optional and adds PR titles.
+nothing to pip install). The GitHub CLI (`gh`) and GitLab CLI (`glab`) are
+optional and add PR/MR titles.
 
 ## Use
 
-Three modes, short answers by default:
+Short answers by default, every claim cited:
 
 - `/indy why src/auth.ts:42` — why this code exists, in 3 cited lines.
-- `/indy map` — interactive HTML system diagram; click a module for its
-  decision timeline, drag the scrubber through the repo's life.
+- `/indy map` — interactive isometric HTML system diagram; click a module
+  for its Story/Decisions/Deps, drag the scrubber through the repo's life.
+  Also writes a text map (`.indy/map.md`) for screen readers and terminals.
 - `/indy timeline` — the repo's eras and major decisions, cited.
+- `/indy diff [base]` — the history a change touches before you review it;
+  flags files that were reverted before.
+- `/indy tour` — beginner onboarding path: entry points first, calm modules
+  before hotspots, a first task per stop.
+- `/indy since <date|tag>` — sprint report: what shipped in the window, in
+  plain language for status updates.
+- `/indy health` — stale modules, orphans nothing imports, dependency
+  cycles, and single-author coverage risks.
+- `/indy adr [n]` — draft architecture decision records from the top
+  decisions, inference labeled as inference.
+- `/indy compare <ref>` — modules and edges born and died since a ref.
 
 Add `--deep` to any mode for the long version.
 
@@ -50,15 +63,21 @@ Add `--deep` to any mode for the long version.
 - The map is a self-contained HTML file rendered from a template: no server,
   no CDN, works offline, easy to share.
 - Read-only on your repo. Indy writes only to `.indy/` and never modifies code.
-- Outputs (`.indy/graph.json`, timeline JSON) are stable formats other skills
-  can build on.
+- Digging is incremental from `.indy/cache.json`, so repeat runs only mine
+  new commits. Module hotspots (churn x coupling), co-change, ownership,
+  and edge confidence (exact/alias/inferred) ride along in the graph.
+- Every JSON output carries `"schema": 1`, documented in
+  `skills/indy/references/schema.md`, so other skills can compose safely.
 
 ## Status
 
-Milestones 1-4 done (readability redesign and publish included): `dig.py` (history mining, `why`/`timeline` modes),
-`graph.py` (module dependency graph joined with history), and `render.py`
-(isometric layer map (zoom into each area, Atlas Story/Decisions/Deps panel, era scrubber); era detection with a cited `.indy/timeline.md` report),
-verified against a real repository. See [PLAN.md](PLAN.md).
+Milestones 1-4 (build, isometric map, publish on skills.sh and
+agentskill.sh) and all four roadmap phases shipped Dec 21, 2026: diff
+warnings, hotspots, tour, sprint reports, health, ownership, ADRs, compare,
+edge confidence, incremental dig, GitLab support, versioned JSON schema,
+and a text-only accessible map. Verified against a real repository, with
+TypeScript, Java, Go, and Rust fixtures in the test suite. See
+[PLAN.md](PLAN.md) and [ROADMAP.md](ROADMAP.md).
 
 ## License
 
