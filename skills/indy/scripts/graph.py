@@ -223,6 +223,14 @@ def build(repo, depth=None):
                     co[other] += 1
         node["changes_with"] = [{"module": m, "times": n}
                                 for m, n in co.most_common(4)]
+        authors = Counter(c["author"] for c in touching)
+        node["authors"] = [{"name": a, "commits": n}
+                           for a, n in authors.most_common(3)]
+        top_share = (authors.most_common(1)[0][1] / len(touching)
+                     if touching else 0)
+        node["bus_factor"] = 1 if top_share > 0.8 and len(touching) >= 5 \
+            else len([a for a, n in authors.items()
+                      if n / max(1, len(touching)) > 0.2]) or 1
         if touching:
             node["born"] = touching[0]["date"]
             node["latest"] = touching[-1]["date"]
@@ -262,6 +270,47 @@ def build(repo, depth=None):
 
 
 ENTRY_HINTS = ("route", "app", "main", "page", "index", "server", "cli")
+
+
+def health(repo, graph, stale_days=180):
+    """Stale, orphaned, and cyclic modules: one screen, cited dates."""
+    from datetime import date
+    def day(s):
+        y, m, d = map(int, s.split("-")); return date(y, m, d)
+    last = day(graph["to"]) if graph.get("to") else None
+    imported = {e["to"] for e in graph["edges"]}
+    stale = [{"module": n["id"], "latest": n["latest"],
+              "days_quiet": (last - day(n["latest"])).days}
+             for n in graph["nodes"]
+             if n["latest"] and last
+             and (last - day(n["latest"])).days >= stale_days]
+    orphans = [n["id"] for n in graph["nodes"]
+               if n["id"] not in imported and n["commits"] > 0]
+    # cycles via DFS on module edges
+    adj = {}
+    for e in graph["edges"]:
+        adj.setdefault(e["from"], []).append(e["to"])
+    cycles, seen = [], set()
+    def dfs(node, stack):
+        if node in stack:
+            cyc = stack[stack.index(node):] + [node]
+            key = frozenset(cyc)
+            if key not in seen:
+                seen.add(key); cycles.append(cyc)
+            return
+        if len(stack) > 12:
+            return
+        for nxt in adj.get(node, []):
+            dfs(nxt, stack + [node])
+    for n in adj:
+        dfs(n, [])
+    bus = [{"module": n["id"], "authors": n["authors"]}
+           for n in graph["nodes"] if n.get("bus_factor") == 1
+           and n["commits"] >= 5]
+    return {"mode": "health", "repo": graph["repo"],
+            "stale_days": stale_days, "stale": stale,
+            "orphans": orphans, "cycles": cycles[:10],
+            "single_author_modules": bus}
 
 
 def tour(repo, graph):
@@ -312,11 +361,17 @@ def main():
     ap.add_argument("--depth", type=int)
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--tour", action="store_true")
+    ap.add_argument("--health", action="store_true")
+    ap.add_argument("--stale-days", type=int, default=180)
     args = ap.parse_args()
     repo = os.path.abspath(args.repo)
     if dig.git(repo, "rev-parse", "--git-dir").strip() == "":
         dig.fail(f"not a git repository: {repo}")
     graph = build(repo, args.depth)
+    if args.health:
+        print(json.dumps(health(repo, graph, args.stale_days),
+                         separators=(",", ":")))
+        return
     if args.tour:
         print(json.dumps(tour(repo, graph), separators=(",", ":")))
         return

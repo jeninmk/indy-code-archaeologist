@@ -165,3 +165,34 @@ def test_diff_hotspot_tour():
 
 if __name__ == "__main__":
     test_diff_hotspot_tour()
+
+
+def test_since_and_health():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as repo:
+        os.makedirs(os.path.join(repo, "app"))
+        for name, body in [("main.py", "from app.db import connect\n"),
+                           ("db.py", "from app.main import run\n")]:
+            with open(os.path.join(repo, "app", name), "w") as f:
+                f.write(body)
+        sh(repo, "git", "init", "-q"); sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Add app with db layer")
+        scripts = os.path.join(os.path.dirname(__file__), "..",
+                               "skills", "indy", "scripts")
+        r = subprocess.run([sys.executable, os.path.join(scripts, "dig.py"),
+                            "--repo", repo, "--since", "2000-01-01"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "since" and out["commits"] == 1, out
+        assert os.path.exists(os.path.join(repo, ".indy", "since.md"))
+        r = subprocess.run([sys.executable,
+                            os.path.join(scripts, "graph.py"),
+                            "--repo", repo, "--health"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "health" and "orphans" in out, out
+    print("since+health test passed")
+
+
+if __name__ == "__main__":
+    test_since_and_health()

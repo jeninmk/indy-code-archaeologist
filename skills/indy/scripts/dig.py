@@ -399,6 +399,55 @@ def diff_mode(repo, commits, base, deep):
             "warnings": [f["file"] for f in files if "warning" in f]}
 
 
+def since_mode(repo, commits, ref, deep):
+    """Sprint report: decisions shipped since a date or tag, grouped by
+    module, plain language, written to .indy/since.md for status updates."""
+    if re.match(r"\d{4}-\d{2}-\d{2}$", ref or ""):
+        start = ref
+    else:
+        raw = git(repo, "log", "-1", "--pretty=format:%aI", ref or "")
+        if not raw.strip():
+            fail(f"unknown date or ref: {ref}")
+        start = raw.strip()[:10]
+    window = [c for c in commits if c["date"] >= start]
+    for c in window:
+        if not c["files"]:
+            c["files"] = commit_files(repo, c["sha"])
+    scored = sorted((c for c in window if decision_score(c) > 0),
+                    key=lambda c: c["date"])
+    by_module = {}
+    for c in scored:
+        mods = {"/".join(f["p"].split("/")[:2]) if "/" in f["p"]
+                else "(root)" for f in c["files"]}
+        for m in mods:
+            by_module.setdefault(m, []).append(c)
+    lines = [f"# Shipped since {start}", "",
+             f"{len(window)} commits, {len(scored)} decisions, "
+             f"{len(by_module)} areas touched. Dug up by Indy; "
+             "every item cites its commit.", ""]
+    for mod in sorted(by_module, key=lambda m: -len(by_module[m])):
+        lines += [f"## {mod}", ""]
+        for c in by_module[mod]:
+            cite = c["sha"] + "".join(f", PR #{n}" for n in c["prs"])
+            lines.append(f"- {c['date']} — {c['subject']} ({cite})")
+        lines.append("")
+    report = None
+    try:
+        os.makedirs(os.path.join(repo, ".indy"), exist_ok=True)
+        with open(os.path.join(repo, ".indy", "since.md"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        report = ".indy/since.md"
+    except OSError:
+        pass
+    return {"mode": "since", "since": start, "commits": len(window),
+            "decisions": [brief(c) for c in scored[-(40 if deep else 15):]],
+            "areas": {m: len(cs) for m, cs in
+                      sorted(by_module.items(),
+                             key=lambda kv: -len(kv[1]))[:12]},
+            "report": report}
+
+
 def module(repo, commits, path, deep):
     touching = [c for c in commits
                 if any(f["p"].startswith(path) for f in c["files"])]
@@ -455,6 +504,7 @@ def main():
     ap.add_argument("--timeline", action="store_true")
     ap.add_argument("--module")
     ap.add_argument("--diff", nargs="?", const="HEAD~1")
+    ap.add_argument("--since")
     ap.add_argument("--max", type=int, default=25)
     ap.add_argument("--deep", action="store_true")
     ap.add_argument("--no-cache", action="store_true")
@@ -480,6 +530,8 @@ def main():
         result = module(repo, commits, args.module, args.deep)
     elif args.diff:
         result = diff_mode(repo, commits, args.diff, args.deep)
+    elif args.since:
+        result = since_mode(repo, commits, args.since, args.deep)
     elif args.timeline:
         result = timeline(repo, commits, args.max, args.deep)
     else:

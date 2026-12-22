@@ -281,6 +281,12 @@ function show(id){
       (n.changes_with && n.changes_with.length
         ? `<br><br><b>Changes with</b><br>` +
           n.changes_with.map(c => `${esc(c.module)} ×${c.times}`).join('<br>')
+        : '') +
+      (n.authors && n.authors.length
+        ? `<br><br><b>Ownership</b><br>` +
+          n.authors.map(a => `${esc(a.name)} ×${a.commits}`).join('<br>') +
+          (n.bus_factor === 1 && n.commits >= 5
+            ? '<br>Single-author module: coverage risk.' : '')
         : '') + '</p>';
   p.innerHTML = `<h2>${esc(id)}</h2>` +
     `<div class="facts">${esc(groupOf(id) || '')} · born ${n.born} · ` +

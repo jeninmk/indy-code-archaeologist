@@ -18,6 +18,10 @@ It belongs in a museum. Dig first, answer short, cite everything.
   flags files that were reverted before.
 - `tour` — beginner onboarding path: entry points first, calm modules
   before hotspots, a first task per stop.
+- `since <date|tag>` — sprint report: decisions shipped in the window,
+  grouped by area, plain language for status updates.
+- `health` — stale modules, orphans nothing imports, dependency cycles,
+  single-author coverage risks.
 - `--deep` on any mode for the long version. Default is fast.
 
 ## Workflow
@@ -33,6 +37,8 @@ It belongs in a museum. Dig first, answer short, cite everything.
    python3 <skill-dir>/scripts/dig.py --repo . --timeline
    python3 <skill-dir>/scripts/dig.py --repo . --diff main
    python3 <skill-dir>/scripts/graph.py --repo . --tour
+   python3 <skill-dir>/scripts/dig.py --repo . --since 2026-12-01
+   python3 <skill-dir>/scripts/graph.py --repo . --health
    python3 <skill-dir>/scripts/graph.py --repo .        # map data
    python3 <skill-dir>/scripts/render.py --repo .       # map page
    ```
@@ -62,6 +68,10 @@ It belongs in a museum. Dig first, answer short, cite everything.
   top decisions the change steps on, cited. At most 10 lines.
 - `tour` reply: the first 5 stops in one line each; full tour is
   `.indy/tour.md`, link it.
+- `since` reply: headline counts, top areas, top decisions cited; full
+  report is `.indy/since.md`, link it.
+- `health` reply: counts first, then the worst offenders. Ownership is
+  coverage, never blame: report single-author modules as risk, not fault.
 - `timeline` reply: name each era from its top decisions and modules
   born (for example "the collector era"), one line per era with its
   date range and a citation, then the top decisions overall. The full
