@@ -22,6 +22,9 @@ It belongs in a museum. Dig first, answer short, cite everything.
   grouped by area, plain language for status updates.
 - `health` — stale modules, orphans nothing imports, dependency cycles,
   single-author coverage risks.
+- `adr [n]` — draft architecture decision records from top decisions
+  into `.indy/adr/`; status and consequences labeled inference.
+- `compare <ref>` — modules/edges born and died since a ref.
 - `--deep` on any mode for the long version. Default is fast.
 
 ## Workflow
@@ -39,6 +42,8 @@ It belongs in a museum. Dig first, answer short, cite everything.
    python3 <skill-dir>/scripts/graph.py --repo . --tour
    python3 <skill-dir>/scripts/dig.py --repo . --since 2026-12-01
    python3 <skill-dir>/scripts/graph.py --repo . --health
+   python3 <skill-dir>/scripts/dig.py --repo . --adr 10
+   python3 <skill-dir>/scripts/graph.py --repo . --compare v1.0
    python3 <skill-dir>/scripts/graph.py --repo .        # map data
    python3 <skill-dir>/scripts/render.py --repo .       # map page
    ```
@@ -72,6 +77,11 @@ It belongs in a museum. Dig first, answer short, cite everything.
   report is `.indy/since.md`, link it.
 - `health` reply: counts first, then the worst offenders. Ownership is
   coverage, never blame: report single-author modules as risk, not fault.
+- `adr` reply: how many drafted and where; never present inferred status
+  or consequences as fact.
+- `compare` reply: modules born/died first, then edge changes, cited by ref.
+- Edge confidence: exact imports are fact; alias/inferred edges are
+  labeled in the map and must be hedged in chat.
 - `timeline` reply: name each era from its top decisions and modules
   born (for example "the collector era"), one line per era with its
   date range and a citation, then the top decisions overall. The full

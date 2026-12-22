@@ -448,6 +448,50 @@ def since_mode(repo, commits, ref, deep):
             "report": report}
 
 
+def adr_mode(repo, commits, max_n):
+    """Draft architecture decision records from top decisions.
+    Context comes from commit/PR text; status and consequences are
+    inference and labeled as such. Writes .indy/adr/NNNN-slug.md."""
+    scored = sorted((c for c in commits if decision_score(c) > 0),
+                    key=lambda c: (decision_score(c), c["date"]),
+                    reverse=True)[:max_n]
+    scored.sort(key=lambda c: c["date"])
+    reverted = {m.group(1).lower() for c in commits if c["revert"]
+                for m in [REVERT_RE.match(c["subject"])] if m}
+    out_dir = os.path.join(repo, ".indy", "adr")
+    os.makedirs(out_dir, exist_ok=True)
+    written = []
+    for i, c in enumerate(scored, 1):
+        title = c["subject"]
+        if c["merge"] and c["body"]:
+            title = c["body"].splitlines()[0]
+        slug = re.sub(r"[^a-z0-9]+", "-",
+                      title.lower()).strip("-")[:48]
+        status = ("superseded (inferred: later reverted)"
+                  if c["subject"].lower() in reverted
+                  else "accepted (inferred: still in history)")
+        cite = c["sha"] + "".join(f", PR #{n}" for n in c["prs"]) + \
+            "".join(f", issue #{n}" for n in c["issues"])
+        body = c["body"] or "(no rationale recorded in the commit; " \
+                            "ask the authors or check the PR)"
+        text = (f"# ADR {i:04d}: {title}\n\n"
+                f"- Date: {c['date']}\n- Status: {status}\n"
+                f"- Evidence: {cite}\n\n"
+                f"## Context\n\n{body}\n\n"
+                f"## Decision\n\n{title}\n\n"
+                "## Consequences\n\n"
+                "(inference, to be completed by a human: what this "
+                "made easier, what it made harder, what it foreclosed)\n")
+        name = f"{i:04d}-{slug}.md"
+        with open(os.path.join(out_dir, name), "w",
+                  encoding="utf-8") as fh:
+            fh.write(text)
+        written.append({"adr": i, "title": title,
+                        "date": c["date"], "file": f".indy/adr/{name}"})
+    return {"mode": "adr", "written": written,
+            "report": ".indy/adr/"}
+
+
 def module(repo, commits, path, deep):
     touching = [c for c in commits
                 if any(f["p"].startswith(path) for f in c["files"])]
@@ -505,6 +549,7 @@ def main():
     ap.add_argument("--module")
     ap.add_argument("--diff", nargs="?", const="HEAD~1")
     ap.add_argument("--since")
+    ap.add_argument("--adr", nargs="?", const=10, type=int)
     ap.add_argument("--max", type=int, default=25)
     ap.add_argument("--deep", action="store_true")
     ap.add_argument("--no-cache", action="store_true")
@@ -532,6 +577,8 @@ def main():
         result = diff_mode(repo, commits, args.diff, args.deep)
     elif args.since:
         result = since_mode(repo, commits, args.since, args.deep)
+    elif args.adr:
+        result = adr_mode(repo, commits, args.adr)
     elif args.timeline:
         result = timeline(repo, commits, args.max, args.deep)
     else:

@@ -196,3 +196,34 @@ def test_since_and_health():
 
 if __name__ == "__main__":
     test_since_and_health()
+
+
+def test_adr_compare_confidence():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as repo:
+        os.makedirs(os.path.join(repo, "app"))
+        with open(os.path.join(repo, "app", "main.py"), "w") as f:
+            f.write("from app.db import connect\n")
+        with open(os.path.join(repo, "app", "db.py"), "w") as f:
+            f.write("def connect():\n    pass\n")
+        sh(repo, "git", "init", "-q"); sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Add app with db layer",
+           "-m", "Needed a persistence boundary before collectors land.")
+        scripts = os.path.join(os.path.dirname(__file__), "..",
+                               "skills", "indy", "scripts")
+        r = subprocess.run([sys.executable, os.path.join(scripts, "dig.py"),
+                            "--repo", repo, "--adr", "3"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "adr" and out["written"], out
+        r = subprocess.run([sys.executable,
+                            os.path.join(scripts, "graph.py"),
+                            "--repo", repo, "--compare", "HEAD"],
+                           capture_output=True, text=True)
+        out = json.loads(r.stdout)
+        assert out["mode"] == "compare" and not out["modules_born"], out
+    print("adr+compare+confidence test passed")
+
+
+if __name__ == "__main__":
+    test_adr_compare_confidence()

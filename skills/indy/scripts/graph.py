@@ -70,8 +70,9 @@ def pick_depth(files):
 
 
 class Resolver:
-    def __init__(self, repo, files):
+    def __init__(self, repo, files, reader=None):
         self.repo = repo
+        self.reader = reader or (lambda path: read(repo, path))
         self.files = set(files)
         self.by_stem = defaultdict(list)
         for f in files:
@@ -79,29 +80,34 @@ class Resolver:
             self.by_stem[stem].append(f)
             self.by_stem[stem.replace("/", ".")].append(f)
         self.go_module = ""
-        gomod = read(repo, "go.mod")
+        gomod = self.reader("go.mod")
         m = re.search(r"^module\s+(\S+)", gomod, re.M)
         if m:
             self.go_module = m.group(1)
 
     def resolve_path(self, cand, near=''):
+        hit, _ = self.resolve_kind(cand, near)
+        return hit
+
+    def resolve_kind(self, cand, near=''):
+        """(file, confidence): exact path, stem match, or inferred suffix."""
         cand = cand.strip("/")
         for suffix in ("", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs",
                        ".svelte", ".java", ".go", ".rs",
                        "/index.ts", "/index.js", "/index.svelte",
                        "/__init__.py", "/mod.rs"):
             if cand + suffix in self.files:
-                return cand + suffix
+                return cand + suffix, "exact"
         hits = self.by_stem.get(cand) or self.by_stem.get(
             cand.replace(".", "/"))
         if hits:
-            return hits[0]
+            return hits[0], "stem"
         # Suffix match: "app/collectors" -> "backend/app/collectors/x.py"
         suffixes = ("/" + cand + ".py", "/" + cand + "/__init__.py",
                     "/" + cand + ".ts", "/" + cand + "/index.ts")
         hits = [f for f in self.files if f.endswith(suffixes)]
         if not hits:
-            return None
+            return None, None
         # Prefer the hit sharing the longest prefix with the importer,
         # so backend/app/engine beats legacy src/engine for backend code.
         def common(f):
@@ -111,11 +117,11 @@ class Resolver:
                     break
                 n += 1
             return n
-        return max(hits, key=common)
+        return max(hits, key=common), "inferred"
 
     def imports_of(self, path):
         """Yield (internal_file_or_None, external_name_or_None)."""
-        text = read(self.repo, path)
+        text = self.reader(path)
         ext = os.path.splitext(path)[1]
         here = os.path.dirname(path)
         if ext == ".py":
@@ -123,17 +129,18 @@ class Resolver:
                 name = m.group(1) or m.group(2)
                 if name.split(".")[0] in sys.stdlib_module_names:
                     continue
-                hit = (self.resolve_path(name.replace(".", "/"), here) or
-                       self.resolve_path(os.path.join(
-                           here, name.replace(".", "/"))))
-                yield (hit, None if hit else name.split(".")[0])
+                hit, kind = self.resolve_kind(name.replace(".", "/"), here)
+                if not hit:
+                    hit, kind = self.resolve_kind(os.path.join(
+                        here, name.replace(".", "/")))
+                yield (hit, None if hit else name.split(".")[0], kind)
         elif ext in (".ts", ".tsx", ".js", ".jsx", ".mjs", ".svelte"):
             for m in JS_IMPORT.finditer(text):
                 name = next(g for g in m.groups() if g)
                 if name.startswith("."):
-                    hit = self.resolve_path(
+                    hit, kind = self.resolve_kind(
                         os.path.normpath(os.path.join(here, name)))
-                    yield (hit, None if hit else name)
+                    yield (hit, None if hit else name, kind)
                 elif name.startswith("$lib/") or name.startswith("@/"):
                     sub = name[5:] if name.startswith("$lib/") else name[2:]
                     hit = None
@@ -145,18 +152,20 @@ class Resolver:
                             os.path.join(base, sub))
                         if hit:
                             break
-                    yield (hit, None if hit else name)
+                    yield (hit, None if hit else name,
+                           "alias" if hit else None)
                 else:
-                    yield (None, name.split("/")[0])
+                    yield (None, name.split("/")[0], None)
         elif ext == ".java":
             for m in JAVA_IMPORT.finditer(text):
                 name = m.group(1)
-                hit = self.resolve_path(name.replace(".", "/"))
+                hit, kind = self.resolve_kind(name.replace(".", "/"))
                 if not hit:
                     suffix = name.replace(".", "/") + ".java"
                     hit = next((f for f in self.files
                                 if f.endswith(suffix)), None)
-                yield (hit, None if hit else name.split(".")[0])
+                    kind = "inferred" if hit else None
+                yield (hit, None if hit else name.split(".")[0], kind)
         elif ext == ".go":
             for m in GO_IMPORT.finditer(text):
                 name = m.group(1)
@@ -164,18 +173,19 @@ class Resolver:
                     rel = name[len(self.go_module):].strip("/")
                     hit = next((f for f in self.files
                                 if os.path.dirname(f) == rel), None)
-                    yield (hit, None if hit else name)
+                    yield (hit, None if hit else name,
+                           "exact" if hit else None)
                 elif "." in name.split("/")[0]:
-                    yield (None, name)
+                    yield (None, name, None)
         elif ext == ".rs":
             for m in RUST_USE.finditer(text):
                 rel = "src/" + m.group(1).replace("::", "/")
-                hit = self.resolve_path(rel)
-                yield (hit, None if hit else m.group(1).split("::")[0])
+                hit, kind = self.resolve_kind(rel)
+                yield (hit, None if hit else m.group(1).split("::")[0], kind)
             for m in RUST_MOD.finditer(text):
-                hit = self.resolve_path(os.path.join(here, m.group(1)))
+                hit, kind = self.resolve_kind(os.path.join(here, m.group(1)))
                 if hit:
-                    yield (hit, None)
+                    yield (hit, None, kind)
 
 
 def build(repo, depth=None):
@@ -186,17 +196,23 @@ def build(repo, depth=None):
     resolver = Resolver(repo, files)
     modules = {}
     edges = Counter()
+    edge_conf = {}
     external = defaultdict(Counter)
     for f in files:
         mod = module_of(f, depth)
         modules.setdefault(mod, {"id": mod, "files": 0, "lines": 0})
         modules[mod]["files"] += 1
         modules[mod]["lines"] += read(repo, f).count("\n") + 1
-        for hit, ext_name in resolver.imports_of(f):
+        for hit, ext_name, kind in resolver.imports_of(f):
             if hit:
                 target = module_of(hit, depth)
                 if target != mod:
                     edges[(mod, target)] += 1
+                    rank = {"exact": 3, "alias": 2, "stem": 2,
+                            "inferred": 1}.get(kind, 1)
+                    key = (mod, target)
+                    if rank < edge_conf.get(key, 9):
+                        edge_conf[key] = rank
             elif ext_name and not ext_name.startswith((".", "$", "node:")):
                 external[mod][ext_name] += 1
     for mod, node in modules.items():
@@ -262,7 +278,9 @@ def build(repo, depth=None):
         **dig.repo_info(repo, commits),
         "depth": depth,
         "nodes": sorted(modules.values(), key=lambda n: n["id"]),
-        "edges": [{"from": a, "to": b, "w": w}
+        "edges": [{"from": a, "to": b, "w": w,
+                   "confidence": {3: "exact", 2: "alias",
+                                  1: "inferred"}[edge_conf.get((a, b), 1)]}
                   for (a, b), w in sorted(edges.items())],
         "eras": dig.eras(commits),
         "decisions": dig.timeline(repo, commits, 25, False)["decisions"],
@@ -270,6 +288,44 @@ def build(repo, depth=None):
 
 
 ENTRY_HINTS = ("route", "app", "main", "page", "index", "server", "cli")
+
+
+def snapshot(repo, ref, depth):
+    """Modules and edges at a git ref, without checking it out."""
+    raw = dig.git(repo, "ls-tree", "-r", "--name-only", ref)
+    files = [f for f in raw.splitlines()
+             if os.path.splitext(f)[1] in CODE_EXT
+             and not any(part in SKIP_DIRS or part.startswith(".")
+                         for part in f.split("/")[:-1])]
+    def reader(path):
+        return dig.git(repo, "show", f"{ref}:{path}")
+    resolver = Resolver(repo, files, reader=reader)
+    modules, edges = set(), set()
+    for f in files:
+        mod = module_of(f, depth)
+        modules.add(mod)
+        for hit, _ext, _kind in resolver.imports_of(f):
+            if hit:
+                target = module_of(hit, depth)
+                if target != mod:
+                    edges.add((mod, target))
+    return modules, edges
+
+
+def compare(repo, graph, ref):
+    if dig.git(repo, "rev-parse", "--verify", "-q",
+               ref + "^{commit}").strip() == "":
+        dig.fail(f"unknown ref: {ref}")
+    old_mods, old_edges = snapshot(repo, ref, graph["depth"])
+    new_mods = {n["id"] for n in graph["nodes"]}
+    new_edges = {(e["from"], e["to"]) for e in graph["edges"]}
+    return {"mode": "compare", "repo": graph["repo"], "from_ref": ref,
+            "modules_born": sorted(new_mods - old_mods),
+            "modules_died": sorted(old_mods - new_mods),
+            "edges_added": [list(e) for e in sorted(new_edges - old_edges)],
+            "edges_removed": [list(e) for e in
+                              sorted(old_edges - new_edges)],
+            "modules_then": len(old_mods), "modules_now": len(new_mods)}
 
 
 def health(repo, graph, stale_days=180):
@@ -363,11 +419,16 @@ def main():
     ap.add_argument("--tour", action="store_true")
     ap.add_argument("--health", action="store_true")
     ap.add_argument("--stale-days", type=int, default=180)
+    ap.add_argument("--compare")
     args = ap.parse_args()
     repo = os.path.abspath(args.repo)
     if dig.git(repo, "rev-parse", "--git-dir").strip() == "":
         dig.fail(f"not a git repository: {repo}")
     graph = build(repo, args.depth)
+    if args.compare:
+        print(json.dumps(compare(repo, graph, args.compare),
+                         separators=(",", ":")))
+        return
     if args.health:
         print(json.dumps(health(repo, graph, args.stale_days),
                          separators=(",", ":")))

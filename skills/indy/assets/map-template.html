@@ -271,7 +271,9 @@ function show(id){
             ds.map(decisionHTML).join('') + '</details>' : '';
       }).join('') || 'No decisions recorded.'
     : `<p style="font-size:14.5px;line-height:1.7"><b>Depends on</b><br>` +
-      (deps(id).map(e => `${esc(e.to)} ×${e.w}`).join('<br>') || 'nothing') +
+      (deps(id).map(e => `${esc(e.to)} ×${e.w}` +
+        (e.confidence && e.confidence !== 'exact'
+          ? ` (${esc(e.confidence)})` : '')).join('<br>') || 'nothing') +
       `<br><br><b>Used by</b><br>` +
       (users(id).map(e => `${esc(e.from)} ×${e.w}`).join('<br>') || 'nothing') +
       `<br><br><b>External</b><br>${(n.external || []).join(', ') || 'none'}` +
