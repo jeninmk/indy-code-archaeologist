@@ -37,7 +37,8 @@ Short answers by default, every claim cited:
   Also writes a text map (`.indy/map.md`) for screen readers and terminals.
 - `/indy timeline` — the repo's eras and major decisions, cited.
 - `/indy diff [base]` — the history a change touches before you review it;
-  flags files that were reverted before.
+  flags files that were reverted before. Base defaults to where your branch
+  forked from the default branch (the whole PR), or `HEAD~1` on trunk.
 - `/indy tour` — beginner onboarding path: entry points first, calm modules
   before hotspots, a first task per stop.
 - `/indy since <date|tag>` — sprint report: what shipped in the window, in
@@ -49,6 +50,33 @@ Short answers by default, every claim cited:
 - `/indy compare <ref>` — modules and edges born and died since a ref.
 
 Add `--deep` to any mode for the long version.
+
+## New to reading code?
+
+Indy doubles as a way to learn an unfamiliar codebase, no git expertise
+needed. Five minutes:
+
+1. **Take the tour.** Ask your agent: `use indy to tour this repo`. You
+   get `.indy/tour.md` — an ordered walk that starts where the program
+   starts (entry points), visits calm code before risky code, and gives
+   you one safe first task per stop.
+2. **Look at the map.** `use indy to map this repo`, then open
+   `.indy/map.html` in a browser. Each block is a module; its height is
+   how much work has happened there. Drag the timeline scrubber to watch
+   the system grow from its first commit. (No display? `.indy/map.md` is
+   the same map as plain text.)
+3. **Ask why, in plain words.** `use indy to explain why src/auth.ts
+   exists`. Every answer cites the commit, PR, or issue it came from —
+   you can click through and read the real discussion.
+
+Words Indy uses, translated: a **module** is a folder of related code; a
+**dependency edge** means one module imports another; **born** is when a
+module first appeared; **churn** is how often code changes; a **hotspot**
+(0-100) is busy *and* heavily depended on — learn it before changing it;
+**orphan** means nothing imports a module (maybe dead code); **stale**
+means untouched for months; **era** is a chapter of the repo's history;
+**bus factor 1** means only one person has ever worked there (a knowledge
+risk, never a criticism). See [examples/](examples) for real output.
 
 ## How it works
 
@@ -75,9 +103,10 @@ Milestones 1-4 (build, isometric map, publish on skills.sh and
 agentskill.sh) and all four roadmap phases shipped Dec 21, 2026: diff
 warnings, hotspots, tour, sprint reports, health, ownership, ADRs, compare,
 edge confidence, incremental dig, GitLab support, versioned JSON schema,
-and a text-only accessible map. Verified against a real repository, with
-TypeScript, Java, Go, and Rust fixtures in the test suite. See
-[PLAN.md](PLAN.md) and [ROADMAP.md](ROADMAP.md).
+and a text-only accessible map. Verified against real repositories
+(including itself — see [examples/](examples)), with TypeScript, Java, Go,
+and Rust fixtures in the test suite. See [PLAN.md](PLAN.md) and
+[ROADMAP.md](ROADMAP.md).
 
 ## License
 

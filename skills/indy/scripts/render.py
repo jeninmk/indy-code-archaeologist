@@ -6,6 +6,7 @@ Runs graph.py first when graph.json is missing or --fresh is given.
 Prints a compact JSON summary; the agent never writes HTML.
 """
 import argparse
+import html
 import json
 import os
 import subprocess
@@ -36,7 +37,7 @@ def main():
         graph = json.load(fh)
     with open(TEMPLATE, encoding="utf-8") as fh:
         page = fh.read()
-    page = page.replace("__REPO__", graph.get("repo", "repo"))
+    page = page.replace("__REPO__", html.escape(graph.get("repo", "repo")))
     page = page.replace("__DATA__",
                         json.dumps(graph, separators=(",", ":"))
                         .replace("</script>", "<\\/script>"))

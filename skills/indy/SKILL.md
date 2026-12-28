@@ -15,7 +15,8 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - `map` — interactive HTML system diagram; each module carries its timeline.
 - `timeline` — decision history of the whole repo, by era.
 - `diff [base]` — history a change touches (review/blast-radius check);
-  flags files that were reverted before.
+  flags files that were reverted before. No base: fork point from the
+  default branch on a feature branch, else `HEAD~1`.
 - `tour` — beginner onboarding path: entry points first, calm modules
   before hotspots, a first task per stop.
 - `since <date|tag>` — sprint report: decisions shipped in the window,
@@ -72,11 +73,13 @@ It belongs in a museum. Dig first, answer short, cite everything.
 - `diff` reply: files touched, warnings first (prior reverts), then the
   top decisions the change steps on, cited. At most 10 lines.
 - `tour` reply: the first 5 stops in one line each; full tour is
-  `.indy/tour.md`, link it.
+  `.indy/tour.md`, link it. Tour answers assume a beginner: plain words,
+  no git jargon, explain terms like hotspot and coupling when they appear.
 - `since` reply: headline counts, top areas, top decisions cited; full
   report is `.indy/since.md`, link it.
 - `health` reply: counts first, then the worst offenders. Ownership is
   coverage, never blame: report single-author modules as risk, not fault.
+  `--stale-days N` changes the stale threshold (default 180).
 - `adr` reply: how many drafted and where; never present inferred status
   or consequences as fact.
 - `compare` reply: modules born/died first, then edge changes, cited by ref.

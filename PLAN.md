@@ -47,14 +47,20 @@ indy-code-archaeologist/
 │       └── assets/
 │           └── map-template.html  # interactive map + timeline scrubber (vanilla JS, no CDN)
 ├── examples/
-│   └── bias/                  # demo output run against jeninmk/Bias
+│   └── indy-on-indy/          # demo output: Indy run on its own repo
 └── tests/
-    └── fixtures/              # tiny synthetic repos with known history
+    ├── test_dig.py            # synthetic-repo tests, standalone or pytest
+    └── fixtures/              # tiny known repos: TS, Java, Go, Rust
 ```
 
 Install: `npx skills add jeninmk/indy-code-archaeologist --skill indy` (also `gh skill install`). Works in Claude Code, Codex, Cursor via the open Agent Skills format.
 
-## Modes (three only, easy to learn)
+## Modes
+
+Started as three (`why`, `map`, `timeline`); the roadmap phases added
+`diff`, `tour`, `since`, `health`, `adr`, and `compare` — all under the
+same output contract. `--deep` on any mode for the long version; default
+is fast.
 
 - `/indy why <file[:line] | module | string>` — why this exists. Default reply: 3 lines (what introduced it, the PR/issue, whether the reason still holds).
 - `/indy map` — generates the interactive HTML system map with per-module timelines + scrubber. Reply: one-line summary + file path.
@@ -102,25 +108,21 @@ Install: `npx skills add jeninmk/indy-code-archaeologist --skill indy` (also `gh
 
 Run Indy on `jeninmk/Bias` first: Jojo knows its real history (collectors, redesign PRs, loader saga), so the timeline's accuracy is verifiable. The generated map becomes the README hero image and a portfolio link.
 
-## Open questions
+## Open questions — resolved Dec 21, 2026
 
-- Cache location: `.indy/` in target repo vs. user-level cache dir (leaning `.indy/`, with a suggested .gitignore line).
-- Era naming: agent-generated names vs. date ranges only (leaning agent-named, cited).
-- Whether `/indy why` should hand off to line-level skills if installed, or stay self-contained (leaning self-contained; composability via JSON, not dependency).
+- Cache location: `.indy/` in the target repo, with a suggested
+  .gitignore line. Incremental from the cached head; falls back to a full
+  dig after rebase/amend.
+- Era naming: agent-named from era evidence (top decisions, modules
+  born), always with date ranges and citations; names labeled inference.
+- `/indy why` stays self-contained; composability is via the versioned
+  JSON outputs (schema v1), not skill dependencies.
 
-## Readability milestone (Jojo, Dec 20)
-Current map is too simple and the decision list too crowded. Draft looks
-(with real Bias data) in ~/workspace/your_files/indy/looks/:
-A Strata (era layers, module cards, detail drawer), B Atlas (grouped
-territories, tabbed panel: Story/Decisions/Deps, decisions collapsed by
-era), C Exhibit (dark museum, one era at a time).
-Jojo liked B but wants it combined with a real visual map, inspired by two
-references she sent Dec 20: a world/globe view of spots lined up and
-connected by folder/file links, or an almost circuit-diagram view.
-Second round drafted from that: B1 Globe (lavender world, module spots,
-import arcs), B2 Circuit (dark board, territory panels, right-angle
-traces), B3 Orbit (cream atlas, territory orbit rings) — all keeping B's
-tabbed panel. Jojo chose "Keep drafting — I'll steer"; awaiting her
-direction (globe vs circuit vs hybrid, and panel text density) before
-another round or rebuilding map-template.html. Publish milestone waits
-until readability lands.
+## Readability milestone — resolved Dec 21, 2026
+
+Draft rounds A/B/C then B1 Globe / B2 Circuit / B3 Orbit (looks in
+~/workspace/your_files/indy/looks/) converged on Look D: the shipped
+isometric layer map with the Atlas tabbed panel (Story/Decisions/Deps),
+era bands, and decision pins over a timeline scrubber. Later hardened:
+`.indy/map.md` text-only equivalent for accessibility, edge confidence
+labels, and hotspot sizing.

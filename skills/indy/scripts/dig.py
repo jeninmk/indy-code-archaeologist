@@ -11,7 +11,8 @@ Usage:
   dig.py [--repo PATH] --why-string "literal text"
   dig.py [--repo PATH] --timeline [--max 25]
   dig.py [--repo PATH] --module PATH
-  dig.py [--repo PATH] --diff [BASE_REF]   (default HEAD~1)
+  dig.py [--repo PATH] --diff [BASE_REF]   (default: fork point from the
+                         default branch on a feature branch, else HEAD~1)
 Add --deep to raise caps. Errors are JSON too, never tracebacks.
 """
 import argparse
@@ -95,10 +96,18 @@ def all_commits(repo, use_cache=True):
         try:
             cache = json.load(open(cache_path, encoding="utf-8"))
             cached = cache.get("commits", [])
-            if cache.get("head") == head and cached:
+            old_head = cache.get("head", "")
+            if old_head == head and cached:
                 return cached
-            if cache.get("head") and cached:
-                raw = git(repo, "log", f"{cache['head']}..HEAD",
+            # Incremental dig only when the cached head is still an
+            # ancestor; after a rebase/amend/force-push it is not, and a
+            # range dig would silently keep rewritten commits. Fall back
+            # to a full dig instead.
+            ancestor = old_head and subprocess.run(
+                ["git", "-C", repo, "merge-base", "--is-ancestor",
+                 old_head, "HEAD"]).returncode == 0
+            if ancestor and cached:
+                raw = git(repo, "log", "--all", f"{old_head}..HEAD",
                           f"--pretty=format:{fmt}")
                 fresh = parse_commits(raw)
                 seen = {c["sha"] for c in fresh}
@@ -320,6 +329,8 @@ def module_births(commits):
     for c in sorted(commits, key=lambda c: c["date"]):
         for f in c["files"]:
             parts = f["p"].split("/")
+            if len(parts) < 2:
+                continue  # a root-level file is not a module
             mod = "/".join(parts[:2]) if len(parts) > 2 else parts[0]
             if mod not in born:
                 born[mod] = {"module": mod, "born": c["date"],
@@ -327,7 +338,7 @@ def module_births(commits):
     return sorted(born.values(), key=lambda x: x["born"])
 
 
-def timeline(repo, commits, max_n, deep):
+def timeline(repo, commits, max_n, deep, write_report=True):
     scored = sorted((c for c in commits if decision_score(c) > 0),
                     key=lambda c: (decision_score(c), c["date"]),
                     reverse=True)
@@ -338,9 +349,10 @@ def timeline(repo, commits, max_n, deep):
               "decisions": [brief(c, with_body=deep) for c in picked],
               "modules_born": module_births(commits)[:40 if deep else 20],
               "reverts": [brief(c) for c in commits if c["revert"]][:10]}
-    report = write_timeline_report(repo, era_list, picked, commits)
-    if report:
-        result["report"] = report
+    if write_report:
+        report = write_timeline_report(repo, era_list, picked, commits)
+        if report:
+            result["report"] = report
     return result
 
 
@@ -377,11 +389,30 @@ def write_timeline_report(repo, era_list, picked, commits):
         return None
 
 
+def default_base(repo):
+    """Review base for --diff: on a feature branch, the fork point from
+    the default branch (the whole PR); elsewhere, the previous commit."""
+    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    origin_head = git(repo, "symbolic-ref", "-q", "--short",
+                      "refs/remotes/origin/HEAD").strip()
+    candidates = ([origin_head] if origin_head else []) + \
+        ["origin/main", "origin/master", "main", "master"]
+    for ref in candidates:
+        if git(repo, "rev-parse", "--verify", "-q", ref).strip() == "":
+            continue
+        if branch and branch != ref.split("/")[-1]:
+            mb = git(repo, "merge-base", ref, "HEAD").strip()
+            if mb:
+                return mb
+        return "HEAD~1"
+    return "HEAD~1"
+
+
 def diff_mode(repo, commits, base, deep):
     """History a change touches: files in base..HEAD plus uncommitted,
     each with its born/latest/reverts and top decisions, so a reviewer
     sees what the diff is stepping on."""
-    base = base or "HEAD~1"
+    base = base or default_base(repo)
     if git(repo, "rev-parse", "--verify", "-q", base).strip() == "":
         fail(f"unknown base ref: {base}")
     changed = set(git(repo, "diff", "--name-only",
@@ -580,7 +611,7 @@ def main():
     ap.add_argument("--why-string")
     ap.add_argument("--timeline", action="store_true")
     ap.add_argument("--module")
-    ap.add_argument("--diff", nargs="?", const="HEAD~1")
+    ap.add_argument("--diff", nargs="?", const="")
     ap.add_argument("--since")
     ap.add_argument("--adr", nargs="?", const=10, type=int)
     ap.add_argument("--max", type=int, default=25)
@@ -606,7 +637,7 @@ def main():
         result = why_string(repo, commits, args.why_string, args.deep)
     elif args.module:
         result = module(repo, commits, args.module, args.deep)
-    elif args.diff:
+    elif args.diff is not None:
         result = diff_mode(repo, commits, args.diff, args.deep)
     elif args.since:
         result = since_mode(repo, commits, args.since, args.deep)

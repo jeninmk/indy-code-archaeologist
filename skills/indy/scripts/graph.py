@@ -54,19 +54,45 @@ def read(repo, path):
         return ""
 
 
+LAYOUT_SEGMENTS = [
+    ("src", "main", "java"), ("src", "main", "kotlin"),
+    ("src", "main", "scala"), ("src", "main", "resources"),
+    ("src", "test", "java"), ("src", "test", "kotlin"),
+    ("src", "test", "scala"), ("src", "test", "resources"),
+]
+
+
+def strip_layout(parts):
+    """Drop build-layout segments (Maven/Gradle src/main/java etc.) so a
+    module is 'auth-service', not 'auth-service/src/main'."""
+    for layout in LAYOUT_SEGMENTS:
+        n = len(layout)
+        for i in range(len(parts) - n + 1):
+            if tuple(parts[i:i + n]) == layout:
+                return parts[:i] + parts[i + n:]
+    return parts
+
+
 def module_of(path, depth):
-    parts = path.split("/")
+    parts = strip_layout(path.split("/"))
     if len(parts) <= depth:
         return "/".join(parts[:-1]) or "(root)"
     return "/".join(parts[:depth])
 
 
 def pick_depth(files):
-    for depth in (3, 2, 1):
-        mods = {module_of(f, depth) for f in files}
-        if 6 <= len(mods) <= 40:
-            return depth
-    return 2
+    """Shallowest depth that yields a readable module count, so Maven
+    services and flat apps map to real names instead of deep packages.
+    Fallbacks: too many modules everywhere -> shallowest; too few (one
+    top folder holds everything) -> deepest for the most detail."""
+    counts = [(len({module_of(f, d) for f in files}), d) for d in (1, 2, 3)]
+    for n, d in counts:
+        if 6 <= n <= 40:
+            return d
+    if counts[0][0] > 40:
+        return 1
+    # Most modules wins; on ties the shallower (cleaner) name wins.
+    return max(counts, key=lambda c: (c[0], -c[1]))[1]
 
 
 class Resolver:
@@ -284,7 +310,8 @@ def build(repo, depth=None):
                                   1: "inferred"}[edge_conf.get((a, b), 1)]}
                   for (a, b), w in sorted(edges.items())],
         "eras": dig.eras(commits),
-        "decisions": dig.timeline(repo, commits, 25, False)["decisions"],
+        "decisions": dig.timeline(repo, commits, 25, False,
+                                  write_report=False)["decisions"],
     }
 
 
@@ -313,6 +340,10 @@ def snapshot(repo, ref, depth):
     return modules, edges
 
 
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
 def summary_md(graph):
     """Text-only map: screen readers, terminals, and agents alike."""
     lines = [f"# {graph['repo']} — system map (text)",
@@ -322,7 +353,8 @@ def summary_md(graph):
     for n in sorted(graph["nodes"], key=lambda x: -x["commits"]):
         deps = [e["to"] for e in graph["edges"] if e["from"] == n["id"]]
         lines.append(
-            f"- **{n['id']}** ({n['files']} files, {n['commits']} commits, "
+            f"- **{n['id']}** ({plural(n['files'], 'file')}, "
+            f"{plural(n['commits'], 'commit')}, "
             f"born {n['born']}, hotspot {n.get('hotspot', 0)}/100 "
             f"{n.get('risk', 'low')} risk)"
             + (f" depends on {', '.join(deps)}" if deps else ""))
@@ -398,14 +430,19 @@ def tour(repo, graph):
         entry = 0 if any(h in n["id"].lower() for h in ENTRY_HINTS) else 1
         # Among entry points, the living ones first: a legacy app folder
         # untouched since the re-platform is not where users enter now.
-        latest = n["latest"] or ""
-        return (entry, tuple(-ord(ch) for ch in latest),
-                n["hotspot"], n["lines"])
+        latest = [-int(p) for p in (n["latest"] or "0000-00-00").split("-")]
+        return (entry, latest, n["hotspot"], n["lines"])
     stops = sorted(graph["nodes"], key=rank)
     lines = [f"# {graph['repo']} — Indy tour", "",
              "A first walk through the codebase: where users enter, then "
              "calm ground before hotspots. Every stop cites its history.",
-             ""]
+             "",
+             "How to read a stop: *born* is when the module first appeared "
+             "in git; *hotspot* (0-100) mixes how often the code changes "
+             "with how much other code depends on it — a high number means "
+             "'understand this before you touch it'; *risk* is just the "
+             "hotspot as low/medium/high. Nothing here judges any person, "
+             "only code.", ""]
     out = []
     for i, n in enumerate(stops, 1):
         first = n["decisions"][0] if n["decisions"] else None
@@ -413,7 +450,8 @@ def tour(repo, graph):
                 if n["risk"] == "high" else
                 "Safe first change: small, low-coupling ground.")
         lines += [f"## Stop {i}: {n['id']}", "",
-                  f"{n['files']} files, {n['lines']} lines, born "
+                  f"{plural(n['files'], 'file')}, "
+                  f"{plural(n['lines'], 'line')}, born "
                   f"{n['born']}, hotspot {n['hotspot']} ({n['risk']} risk).",
                   (f"Born in: {first['what']} ({first['sha']}, "
                    f"{first['date']})." if first else ""),
