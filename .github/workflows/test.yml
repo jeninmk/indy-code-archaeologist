@@ -1,0 +1,19 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Indy reads git history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run fixture and synthetic-repo tests
+        run: python3 tests/test_dig.py
+      - name: Smoke test: Indy digs its own repo
+        run: |
+          python3 skills/indy/scripts/dig.py --repo . --timeline
+          python3 skills/indy/scripts/render.py --repo .
+          test -f .indy/map.html && test -f .indy/timeline.md
