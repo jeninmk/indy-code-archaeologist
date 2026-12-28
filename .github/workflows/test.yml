@@ -12,7 +12,7 @@ jobs:
           python-version: "3.x"
       - name: Run fixture and synthetic-repo tests
         run: python3 tests/test_dig.py
-      - name: Smoke test: Indy digs its own repo
+      - name: "Smoke test: Indy digs its own repo"
         run: |
           python3 skills/indy/scripts/dig.py --repo . --timeline
           python3 skills/indy/scripts/render.py --repo .
