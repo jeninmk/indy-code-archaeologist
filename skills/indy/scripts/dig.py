@@ -420,6 +420,9 @@ def diff_mode(repo, commits, base, deep):
     changed |= set(git(repo, "diff", "--name-only", "HEAD").split())
     changed |= set(git(repo, "ls-files", "--others",
                        "--exclude-standard").split())
+    # Indy's own output is not part of the change under review.
+    changed = {f for f in changed
+               if f != ".indy" and not f.startswith(".indy/")}
     by_sha = {c["sha"]: c for c in commits}
     files = []
     for path in sorted(changed):

@@ -81,14 +81,17 @@ def module_of(path, depth):
 
 
 def pick_depth(files):
-    """Shallowest depth that yields a readable module count, so Maven
-    services and flat apps map to real names instead of deep packages.
+    """Depth whose module count lands closest to a readable ~18, so a
+    repo does not collapse to a handful of mega-modules just because a
+    shallow depth squeaks into range (Bias: depth 2 gives 6 modules,
+    depth 3 gives 18). Ties go to the shallower, cleaner name, which
+    keeps Maven services mapped to real names after layout stripping.
     Fallbacks: too many modules everywhere -> shallowest; too few (one
     top folder holds everything) -> deepest for the most detail."""
     counts = [(len({module_of(f, d) for f in files}), d) for d in (1, 2, 3)]
-    for n, d in counts:
-        if 6 <= n <= 40:
-            return d
+    in_range = [(n, d) for n, d in counts if 6 <= n <= 40]
+    if in_range:
+        return min(in_range, key=lambda c: (abs(c[0] - 18), c[1]))[1]
     if counts[0][0] > 40:
         return 1
     # Most modules wins; on ties the shallower (cleaner) name wins.

@@ -239,6 +239,29 @@ def test_fixtures_and_schema():
                        for e in graph["edges"]), lang
 
 
+def test_depth_and_diff_excludes_indy():
+    # Depth must not collapse to mega-modules when a deeper split is
+    # closer to a readable count, and --diff must ignore .indy/ output.
+    with tempfile.TemporaryDirectory() as repo:
+        for top in ("backend", "frontend"):
+            for sub in ("app", "lib", "routes", "tests"):
+                for pkg in ("core", "util"):
+                    d = os.path.join(repo, top, sub, pkg)
+                    os.makedirs(d)
+                    with open(os.path.join(d, "mod.py"), "w") as f:
+                        f.write("x = 1\n")
+        init(repo)
+        sh(repo, "git", "add", ".")
+        sh(repo, "git", "commit", "-qm", "Add backend and frontend modules")
+        run("graph.py", repo)
+        graph = json.load(open(os.path.join(repo, ".indy", "graph.json")))
+        assert graph["depth"] == 3, graph["depth"]
+        assert len(graph["nodes"]) >= 8, [n["id"] for n in graph["nodes"]]
+        out = run("dig.py", repo, "--diff", "HEAD")
+        assert not any(f["file"].startswith(".indy/")
+                       for f in out["files"]), out["files"]
+
+
 ALL_TESTS = [v for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
 
